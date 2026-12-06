@@ -19,6 +19,10 @@ import androidx.compose.ui.unit.sp
 import com.asfine.mythought.ui.components.AppTopBar
 import com.asfine.mythought.core.jakartaNow
 import com.asfine.mythought.ui.components.PrimaryButton
+import com.asfine.mythought.ui.components.TagEditor
+import com.asfine.mythought.core.ThoughtTags
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -28,12 +32,14 @@ import java.util.Locale
 fun WriteThoughtScreen(
     content: String,
     onContentChange: (String) -> Unit,
+    tagsText: String,
+    onTagsChange: (String) -> Unit,
     isDraftLoaded: Boolean,
     onRetryDraft: () -> Unit,
     isSaving: Boolean,
     errorMessage: String?,
     onClearError: () -> Unit,
-    onSave: (String) -> Unit
+    onSave: (String, List<String>) -> Unit
 ) {
 
     val dateFormatter = remember {
@@ -129,7 +135,7 @@ fun WriteThoughtScreen(
 
                         },
 
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().semantics { contentDescription = "Isi catatan" },
 
                         textStyle = TextStyle(
                             fontSize = 18.sp,
@@ -154,6 +160,9 @@ fun WriteThoughtScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            Spacer(Modifier.height(12.dp))
+            TagEditor(tagsText, onTagsChange, enabled = isDraftLoaded && !isSaving)
+
             if (!errorMessage.isNullOrBlank()) {
                 Spacer(Modifier.height(12.dp))
                 Text(
@@ -173,12 +182,12 @@ fun WriteThoughtScreen(
 
                 text = if (isSaving) "Menyimpan..." else "Simpan Pikiran",
 
-                enabled = isDraftLoaded && content.isNotBlank() && !isSaving,
+                enabled = isDraftLoaded && content.isNotBlank() && !isSaving && ThoughtTags.error(ThoughtTags.parse(tagsText)) == null,
 
                 onClick = {
                     onClearError()
 
-                    onSave(content)
+                    onSave(content, ThoughtTags.parse(tagsText))
 
                 }
 

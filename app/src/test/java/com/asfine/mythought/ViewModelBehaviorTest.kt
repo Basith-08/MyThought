@@ -222,6 +222,53 @@ class ViewModelBehaviorTest : ViewModelTest() {
         assertEquals("", reopened.content)
     }
 
+    @Test fun savesAndEditsNormalizeTagsAndRejectInvalidTags() = runTest(main.dispatcher) {
+        val repo = FakeThoughtRepository()
+        val vm = track(ThoughtViewModel(repo))
+        advanceUntilIdle()
+        vm.saveThought("Tagged", listOf(" Work ", "work", "ide baru"))
+        advanceUntilIdle()
+        val saved = repo.notes.single()
+        assertEquals(listOf("work", "ide baru"), saved.tags)
+        val detail = track(DetailViewModel(repo))
+        detail.load(saved.id)
+        advanceUntilIdle()
+        detail.updateThought(saved.id, "Changed") {}
+        advanceUntilIdle()
+        assertEquals(saved.tags, repo.notes.single().tags)
+        detail.updateThought(saved.id, "Invalid", listOf("!invalid")) {}
+        advanceUntilIdle()
+        assertEquals(1, repo.updateCalls)
+        assertNotNull(detail.errorMessage)
+    }
+
+    @Test fun taggedDraftRestoresAndClearsContentAndTagsTogether() = runTest(main.dispatcher) {
+        val storage = object : DraftStorage {
+            var draft = com.asfine.mythought.data.model.ThoughtDraft()
+            override suspend fun load() = draft.content
+            override suspend fun save(content: String) { draft = draft.copy(content = content) }
+            override suspend fun loadDraft() = draft
+            override suspend fun saveDraft(draft: com.asfine.mythought.data.model.ThoughtDraft) {
+                this.draft = draft
+            }
+        }
+        val vm = track(DraftViewModel(storage))
+        advanceUntilIdle()
+        vm.update("Draft")
+        vm.updateTags("Pekerjaan, ide")
+        advanceUntilIdle()
+        val restored = track(DraftViewModel(storage))
+        advanceUntilIdle()
+        assertEquals("Draft", restored.content)
+        assertEquals("Pekerjaan, ide", restored.tagsText)
+        restored.clearSavedContent("Draft", listOf("other"))
+        advanceUntilIdle()
+        assertEquals("Draft", storage.draft.content)
+        restored.clearSavedContent("Draft", listOf("pekerjaan", "ide"))
+        advanceUntilIdle()
+        assertEquals(com.asfine.mythought.data.model.ThoughtDraft(), storage.draft)
+    }
+
     @Test fun failedDraftReadDoesNotOverwriteStoredTextAndCanRetry() = runTest(main.dispatcher) {
         val storage = object : DraftStorage {
             var broken = true

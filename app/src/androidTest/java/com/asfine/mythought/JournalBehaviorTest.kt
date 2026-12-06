@@ -23,13 +23,15 @@ class JournalBehaviorTest {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
             MaterialTheme {
-                ThoughtDetailScreen(thought, false, false, null, { _, _ -> }, {})
+                ThoughtDetailScreen(thought, false, false, null, { _, _, _ -> }, {})
             }
         }
         compose.onNodeWithText("Edit").performClick()
-        compose.onNode(hasSetTextAction()).performTextReplacement("Unsaved draft")
+        compose.onNodeWithContentDescription("Isi catatan").performTextReplacement("Unsaved draft")
+        compose.onNodeWithText("Tag (opsional)").performScrollTo().performTextReplacement("pekerjaan, ide")
         restoration.emulateSavedInstanceStateRestore()
-        compose.onNode(hasSetTextAction()).assertTextContains("Unsaved draft")
+        compose.onNodeWithContentDescription("Isi catatan").assertTextContains("Unsaved draft")
+        compose.onNodeWithText("Tag (opsional)").assertTextContains("pekerjaan, ide")
     }
 
     @Test fun failedSaveKeepsEditorAndDisplaysError() {
@@ -38,23 +40,49 @@ class JournalBehaviorTest {
             MaterialTheme {
                 ThoughtDetailScreen(
                     thought, false, false, error.value,
-                    onUpdate = { _, _ -> error.value = "Belum tersimpan" },
+                    onUpdate = { _, _, _ -> error.value = "Belum tersimpan" },
                     onDelete = {}
                 )
             }
         }
         compose.onNodeWithText("Edit").performClick()
-        compose.onNode(hasSetTextAction()).performTextReplacement("Changed")
-        compose.onNodeWithText("Simpan").performClick()
-        compose.onNode(hasSetTextAction()).assertTextContains("Changed")
+        compose.onNodeWithContentDescription("Isi catatan").performTextReplacement("Changed")
+        compose.onNodeWithText("Simpan").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Isi catatan").assertTextContains("Changed")
         compose.onNodeWithText("Belum tersimpan").assertIsDisplayed()
+    }
+
+    @Test fun editingCanChangeAndRemoveTags() {
+        val displayed = mutableStateOf(thought.copy(tags = listOf("work")))
+        compose.setContent {
+            MaterialTheme {
+                ThoughtDetailScreen(
+                    displayed.value, false, false, null,
+                    onUpdate = { content, tags, done ->
+                        displayed.value = displayed.value.copy(content = content, tags = tags)
+                        done()
+                    },
+                    onDelete = {}
+                )
+            }
+        }
+        compose.onNodeWithText("#work").assertIsDisplayed()
+        compose.onNodeWithText("Edit").performClick()
+        compose.onNodeWithText("Tag (opsional)").performScrollTo().performTextReplacement("Family, IDE")
+        compose.onNodeWithText("Simpan").performScrollTo().performClick()
+        compose.onNodeWithText("#family").assertExists()
+        compose.onNodeWithText("#ide").assertExists()
+        compose.onNodeWithText("Edit").performScrollTo().performClick()
+        compose.onNodeWithText("Tag (opsional)").performScrollTo().performTextClearance()
+        compose.onNodeWithText("Simpan").performScrollTo().performClick()
+        compose.onNodeWithText("#family").assertDoesNotExist()
     }
 
     @Test fun deletionRequiresExplicitConfirmation() {
         var deletes = 0
         compose.setContent {
             MaterialTheme {
-                ThoughtDetailScreen(thought, false, false, null, { _, _ -> }, { deletes++ })
+                ThoughtDetailScreen(thought, false, false, null, { _, _, _ -> }, { deletes++ })
             }
         }
         compose.onNodeWithText("Hapus").performClick()
@@ -80,17 +108,17 @@ class JournalBehaviorTest {
                         }
                     }
                 ) {
-                    ThoughtDetailScreen(thought, false, false, null, { _, _ -> }, { backgroundClicks++ })
+                    ThoughtDetailScreen(thought, false, false, null, { _, _, _ -> }, { backgroundClicks++ })
                 }
             }
         }
         compose.onNodeWithText("Edit").performClick()
-        compose.onNode(hasSetTextAction()).performTextReplacement("Private draft")
+        compose.onNodeWithContentDescription("Isi catatan").performTextReplacement("Private draft")
         compose.runOnIdle { unlocked.value = false }
-        compose.onNode(hasSetTextAction()).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Isi catatan").assertDoesNotExist()
         compose.onNodeWithText("Hapus").assertDoesNotExist()
         compose.onNodeWithText("Unlock").performClick()
-        compose.onNode(hasSetTextAction()).assertTextContains("Private draft")
+        compose.onNodeWithContentDescription("Isi catatan").assertTextContains("Private draft")
         compose.runOnIdle { assertEquals(0, backgroundClicks) }
     }
 

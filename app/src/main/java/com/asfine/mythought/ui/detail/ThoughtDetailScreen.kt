@@ -11,6 +11,11 @@ import androidx.compose.ui.unit.dp
 import com.asfine.mythought.core.toJakartaDateTimeOrNull
 import com.asfine.mythought.data.model.Thought
 import com.asfine.mythought.ui.components.AppTopBar
+import com.asfine.mythought.ui.components.TagEditor
+import com.asfine.mythought.ui.components.ThoughtTagList
+import com.asfine.mythought.core.ThoughtTags
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -20,12 +25,13 @@ fun ThoughtDetailScreen(
     isSaving: Boolean,
     isDeleting: Boolean,
     errorMessage: String?,
-    onUpdate: (String, () -> Unit) -> Unit,
+    onUpdate: (String, List<String>, () -> Unit) -> Unit,
     onDelete: () -> Unit
 ) {
     val date = thought.createdAt.toJakartaDateTimeOrNull()
     var isEditing by rememberSaveable(thought.id) { mutableStateOf(false) }
     var content by rememberSaveable(thought.id) { mutableStateOf(thought.content) }
+    var tagsText by rememberSaveable(thought.id) { mutableStateOf(thought.tags.joinToString(", ")) }
     var confirmDelete by rememberSaveable(thought.id) { mutableStateOf(false) }
     val isBusy = isSaving || isDeleting
 
@@ -59,12 +65,16 @@ fun ThoughtDetailScreen(
                     value = content,
                     onValueChange = { if (it.length <= 5000) content = it },
                     enabled = !isBusy,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Isi catatan" },
                     minLines = 10,
                     supportingText = { Text("${content.length} / 5000 karakter") }
                 )
+                Spacer(Modifier.height(12.dp))
+                TagEditor(tagsText, { tagsText = it }, enabled = !isBusy)
             } else {
                 Text(thought.content, style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.height(12.dp))
+                ThoughtTagList(thought.tags)
             }
             if (errorMessage != null) {
                 Spacer(Modifier.height(12.dp))
@@ -73,18 +83,18 @@ fun ThoughtDetailScreen(
             Spacer(Modifier.height(24.dp))
             if (isEditing) {
                 Button(
-                    enabled = !isBusy && content.isNotBlank(),
+                    enabled = !isBusy && content.isNotBlank() && ThoughtTags.error(ThoughtTags.parse(tagsText)) == null,
                     modifier = Modifier.fillMaxWidth(),
-                    onClick = { onUpdate(content) { isEditing = false } }
+                    onClick = { onUpdate(content, ThoughtTags.parse(tagsText)) { isEditing = false } }
                 ) { Text(if (isSaving) "Menyimpan..." else "Simpan") }
                 OutlinedButton(
                     enabled = !isBusy, modifier = Modifier.fillMaxWidth(),
-                    onClick = { content = thought.content; isEditing = false }
+                    onClick = { content = thought.content; tagsText = thought.tags.joinToString(", "); isEditing = false }
                 ) { Text("Batal") }
             } else {
                 OutlinedButton(
                     enabled = !isBusy, modifier = Modifier.fillMaxWidth(),
-                    onClick = { content = thought.content; isEditing = true }
+                    onClick = { content = thought.content; tagsText = thought.tags.joinToString(", "); isEditing = true }
                 ) { Text("Edit") }
             }
             Spacer(Modifier.height(12.dp))

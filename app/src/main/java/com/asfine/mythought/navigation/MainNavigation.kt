@@ -176,10 +176,11 @@ fun MainNavigation(
                         isSaving = vm.isSaving,
                         isDeleting = vm.isDeleting,
                         errorMessage = vm.errorMessage,
-                        onUpdate = { newContent, onSaved ->
+                        onUpdate = { newContent, tags, onSaved ->
                             vm.updateThought(
                                 id = id,
-                                content = newContent
+                                content = newContent,
+                                tags = tags
                             ) {
                                 onSaved()
                             }
@@ -222,14 +223,16 @@ fun MainNavigation(
                 WriteThoughtScreen(
                     content = draftVm.content,
                     onContentChange = draftVm::update,
+                    tagsText = draftVm.tagsText,
+                    onTagsChange = draftVm::updateTags,
                     isDraftLoaded = draftVm.isLoaded,
                     onRetryDraft = draftVm::load,
                     isSaving = vm.isSaving,
                     errorMessage = draftVm.errorMessage ?: vm.errorMessage,
                     onClearError = vm::clearError,
-                    onSave = { content ->
-                        vm.saveThought(content) {
-                            draftVm.clearSavedContent(content)
+                    onSave = { content, tags ->
+                        vm.saveThought(content, tags) {
+                            draftVm.clearSavedContent(content, tags)
                             navController.navigateSingleTop(Screen.History.route)
                         }
                     }

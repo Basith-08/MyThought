@@ -4,6 +4,7 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.asfine.mythought.core.ThoughtContent
+import com.asfine.mythought.core.ThoughtTags
 import com.asfine.mythought.data.model.Thought
 import com.asfine.mythought.data.repository.ThoughtDataSource
 import com.asfine.mythought.data.repository.ThoughtRepository
@@ -71,14 +72,15 @@ class ThoughtViewModel(
         }
     }
 
-    fun saveThought(content: String, onSuccess: (() -> Unit)? = null) {
+    fun saveThought(content: String, tags: List<String> = emptyList(), onSuccess: (() -> Unit)? = null) {
         if (isSaving) return
         ThoughtContent.error(content)?.let { errorMessage = it; return }
+        ThoughtTags.error(tags)?.let { errorMessage = it; return }
         isSaving = true
         viewModelScope.launch {
             try {
                 errorMessage = null
-                repository.saveThought(content)
+                repository.saveThought(content, ThoughtTags.normalize(tags))
                 onSuccess?.invoke()
             } catch (e: CancellationException) {
                 throw e
