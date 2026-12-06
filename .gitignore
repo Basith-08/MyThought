@@ -19,7 +19,18 @@ app/build/
 # Local machine config
 local.properties
 keystore.properties
+.idea/misc.xml
 .DS_Store
+
+# Local environment secrets (keep templates versioned)
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/
 
 # Keystore / signing
 *.jks

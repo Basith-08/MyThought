@@ -1,5 +1,6 @@
 package com.asfine.mythought.ui.auth
 
+import android.util.Log
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -23,11 +24,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.asfine.mythought.core.Config.APP_NAME
 import com.asfine.mythought.core.GoogleConfig
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import androidx.credentials.GetCredentialResponse
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -79,34 +79,14 @@ fun LoginScreen(
             Spacer(
                 Modifier.height(32.dp)
             )
-            suspend fun requestGoogleCredential(
-                filterByAuthorizedAccounts: Boolean
-            ): GetCredentialResponse {
-                val googleIdOption = GetGoogleIdOption.Builder()
-                    .setFilterByAuthorizedAccounts(filterByAuthorizedAccounts)
-                    .setServerClientId(GoogleConfig.WEB_CLIENT_ID)
-                    .setAutoSelectEnabled(false)
-                    .build()
+            suspend fun requestGoogleCredential(): GetCredentialResponse {
+                val googleOption = GetSignInWithGoogleOption.Builder(
+                    GoogleConfig.WEB_CLIENT_ID
+                ).build()
                 val request = GetCredentialRequest.Builder()
-                    .addCredentialOption(googleIdOption)
+                    .addCredentialOption(googleOption)
                     .build()
                 return credentialManager.getCredential(context = context, request = request)
-            }
-
-            // NoCredentialException can be a transient Play Services/network blip even
-            // when a Google account exists, so retry across both account filters before
-            // surfacing an error.
-            suspend fun requestGoogleCredentialWithRetry(): GetCredentialResponse {
-                return try {
-                    requestGoogleCredential(filterByAuthorizedAccounts = true)
-                } catch (_: NoCredentialException) {
-                    try {
-                        requestGoogleCredential(filterByAuthorizedAccounts = false)
-                    } catch (_: NoCredentialException) {
-                        delay(500)
-                        requestGoogleCredential(filterByAuthorizedAccounts = false)
-                    }
-                }
             }
 
             val attemptGoogleSignIn: () -> Unit = {
@@ -114,7 +94,7 @@ fun LoginScreen(
                     loginError = null
                     isAttempting = true
                     try {
-                        val result = requestGoogleCredentialWithRetry()
+                        val result = requestGoogleCredential()
                         val credential = result.credential
 
                         if (
@@ -127,11 +107,13 @@ fun LoginScreen(
                         } else {
                             loginError = "Tipe kredensial tidak didukung."
                         }
-                    } catch (_: NoCredentialException) {
-                        loginError = "Akun Google tidak ditemukan di perangkat ini."
+                    } catch (e: NoCredentialException) {
+                        Log.e("GoogleSignIn", "Tidak ada kredensial Google tersedia", e)
+                        loginError = "Login Google belum tersedia. Periksa akun dan konfigurasi Google."
                     } catch (_: GoogleIdTokenParsingException) {
                         loginError = "Gagal membaca token Google."
-                    } catch (_: GetCredentialException) {
+                    } catch (e: GetCredentialException) {
+                        Log.e("GoogleSignIn", "Gagal meminta kredensial: ${e.type}", e)
                         loginError = "Login Google dibatalkan atau gagal."
                     } catch (e: Exception) {
                         loginError = e.message ?: "Terjadi kesalahan saat login Google."
