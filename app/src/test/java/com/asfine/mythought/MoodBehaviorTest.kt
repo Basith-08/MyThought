@@ -93,6 +93,25 @@ class MoodBehaviorTest : ViewModelTest() {
         assertEquals(ThoughtDraft(), storage.draft)
     }
 
+    @Test fun dashboardRefreshesMoodAfterEditAndRetainsItOnFailure() = runTest(main.dispatcher) {
+        val repo = FakeThoughtRepository().apply {
+            notes += note("one", mood = Mood.GOOD)
+            moodSummaryResult = MoodSummary(1, 0, listOf(MoodCount(Mood.GOOD, 1)))
+        }
+        val vm = track(DashboardViewModel(repo))
+        advanceUntilIdle()
+        assertEquals(Mood.GOOD, vm.summary!!.moodSummary.counts.single().mood)
+        repo.moodSummaryResult = MoodSummary(1, 0, listOf(MoodCount(Mood.LOW, 1)))
+        repo.updateThought("one", "Changed", mood = Mood.LOW)
+        advanceUntilIdle()
+        assertEquals(Mood.LOW, vm.summary!!.moodSummary.counts.single().mood)
+        repo.failSummary = true
+        vm.loadDashboard()
+        advanceUntilIdle()
+        assertEquals(Mood.LOW, vm.summary!!.moodSummary.counts.single().mood)
+        assertNotNull(vm.errorMessage)
+    }
+
     @Test fun dashboardDecodesWeeklyMoodContractAndOlderPayloads() {
         val base = """"totalThoughts":1,"todayThoughts":1,"activeDays":1,"totalWords":2,"weeklyActivity":[],"recentThoughts":[]"""
         assertEquals(MoodSummary(), Json.decodeFromString<DashboardSummary>("{$base}").moodSummary)

@@ -42,6 +42,10 @@ begin
         raise exception 'Dashboard must expose weekly statistics and note moods';
     end if;
 
+    if not exists (select 1 from public.search_thoughts('hari ini satu') where mood = 'good') then
+        raise exception 'History search must retain saved mood';
+    end if;
+
     begin
         insert into public.thoughts(content, mood) values ('invalid', 'unknown');
         raise exception 'Unknown mood unexpectedly accepted';
@@ -56,6 +60,17 @@ begin
     update public.thoughts set mood = null where content = 'mood baru';
     if not exists (select 1 from public.thoughts where content = 'mood baru' and mood is null) then
         raise exception 'Clearing a mood should succeed';
+    end if;
+    update public.thoughts set mood = 'great' where content = 'hari ini tiga';
+    s := public.get_weekly_mood_summary();
+    if (select (value->>'total')::int from jsonb_array_elements(s->'counts') where value->>'mood' = 'low') <> 0
+        or (select (value->>'total')::int from jsonb_array_elements(s->'counts') where value->>'mood' = 'great') <> 1
+        or (s->>'unrated')::int <> 2 then
+        raise exception 'Summary must reflect mood edits and clears';
+    end if;
+    delete from public.thoughts where content = 'hari ini tiga';
+    if (public.get_weekly_mood_summary()->>'total')::int <> 3 then
+        raise exception 'Summary must exclude deleted notes';
     end if;
     update public.thoughts set mood = 'low' where content = 'mood bob';
     get diagnostics affected = row_count;

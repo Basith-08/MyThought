@@ -32,6 +32,7 @@ import com.asfine.mythought.ui.dashboard.components.DashboardCard
 import com.asfine.mythought.ui.dashboard.components.QuickActionCard
 import com.asfine.mythought.ui.dashboard.components.RecentThoughtCard
 import com.asfine.mythought.ui.dashboard.components.WeeklyChartCard
+import com.asfine.mythought.ui.dashboard.components.WeeklyMoodCard
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -117,6 +118,7 @@ fun DashboardScreen(
                     )
 
                 }
+                item { WeeklyMoodCard(summary.moodSummary) }
                 item {
 
                     Text(

@@ -48,6 +48,7 @@ class FakeThoughtRepository : ThoughtDataSource {
     var failRead = false
     var failWrite = false
     var failSummary = false
+    var moodSummaryResult = MoodSummary()
     var gate: CompletableDeferred<Unit>? = null
     var customRead: (suspend (Int, Int) -> List<Thought>)? = null
 
@@ -69,7 +70,7 @@ class FakeThoughtRepository : ThoughtDataSource {
     }
     override suspend fun getDashboardSummary(): DashboardSummary {
         if (failSummary) error("offline")
-        return summary(notes.size)
+        return summary(notes.size).copy(moodSummary = moodSummaryResult)
     }
     override suspend fun saveThought(content: String, tags: List<String>, mood: Mood?) {
         saveCalls++
