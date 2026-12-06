@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import com.asfine.mythought.core.AppSettingsStore
 import com.asfine.mythought.navigation.AppNavigation
+import com.asfine.mythought.ui.auth.SplashScreen
 import com.asfine.mythought.ui.theme.MyThoughtTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -33,10 +34,15 @@ class MainActivity : AppCompatActivity() {
             val appScope = rememberCoroutineScope()
             val isDarkModeEnabled by settingsStore.darkModeEnabled
                 .collectAsState(initial = false)
-            val isFingerprintEnabled by settingsStore.fingerprintEnabled
-                .collectAsState(initial = false)
+            val fingerprintSetting by settingsStore.fingerprintEnabled
+                .collectAsState(initial = null)
 
             MyThoughtTheme(darkTheme = isDarkModeEnabled) {
+                val isFingerprintEnabled = fingerprintSetting
+                if (isFingerprintEnabled == null) {
+                    SplashScreen()
+                    return@MyThoughtTheme
+                }
                 AppNavigation(
                     isDarkModeEnabled = isDarkModeEnabled,
                     onDarkModeToggle = { enabled ->

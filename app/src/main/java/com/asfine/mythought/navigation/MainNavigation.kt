@@ -19,7 +19,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -57,25 +56,19 @@ fun MainNavigation(
     val context = LocalContext.current
     val activity = context as? FragmentActivity
     val lifecycleOwner = LocalLifecycleOwner.current
-    val isBiometricAvailable = remember(context) { isBiometricReady(context) }
-    var isUnlocked by rememberSaveable(isFingerprintEnabled, isBiometricAvailable) {
-        mutableStateOf(!isFingerprintEnabled || !isBiometricAvailable)
+    // Authentication is deliberately not restored from saved instance state.
+    var isUnlocked by remember(isFingerprintEnabled) {
+        mutableStateOf(!isFingerprintEnabled)
     }
-    var shouldLockOnNextStart by rememberSaveable(isFingerprintEnabled, isBiometricAvailable) {
-        mutableStateOf(false)
-    }
-    var shouldAutoPrompt by rememberSaveable(isFingerprintEnabled, isBiometricAvailable) {
-        mutableStateOf(isFingerprintEnabled && isBiometricAvailable)
-    }
+    var shouldLockOnNextStart by remember(isFingerprintEnabled) { mutableStateOf(false) }
+    var shouldAutoPrompt by remember(isFingerprintEnabled) { mutableStateOf(isFingerprintEnabled) }
     var biometricError by remember { mutableStateOf<String?>(null) }
 
     val requestBiometricUnlock = {
-        if (activity == null) {
-            biometricError = "Biometric tidak tersedia. Fingerprint dinonaktifkan."
-            onFingerprintToggle(false)
-            isUnlocked = true
+        shouldAutoPrompt = false
+        if (activity == null || !isBiometricReady(context)) {
+            biometricError = "Biometrik belum tersedia. Periksa pengaturan biometrik perangkat, lalu coba lagi."
         } else {
-            shouldAutoPrompt = false
             promptBiometric(
                 activity = activity,
                 onSuccess = {
@@ -100,23 +93,16 @@ fun MainNavigation(
         dashboardVm.loadDashboard()
     }
 
-    LaunchedEffect(isFingerprintEnabled, isBiometricAvailable, activity) {
-        if (isFingerprintEnabled && (!isBiometricAvailable || activity == null)) {
-            onFingerprintToggle(false)
-            biometricError = null
-            isUnlocked = true
-            shouldAutoPrompt = false
-        }
-    }
-
-    DisposableEffect(lifecycleOwner, isFingerprintEnabled, isBiometricAvailable) {
+    DisposableEffect(lifecycleOwner, isFingerprintEnabled) {
         val observer = LifecycleEventObserver { _, event ->
-            if (!isFingerprintEnabled || !isBiometricAvailable) {
+            if (!isFingerprintEnabled) {
                 return@LifecycleEventObserver
             }
             when (event) {
                 Lifecycle.Event.ON_STOP -> {
                     shouldLockOnNextStart = true
+                    isUnlocked = false
+                    shouldAutoPrompt = false
                 }
                 Lifecycle.Event.ON_START -> {
                     if (shouldLockOnNextStart) {
