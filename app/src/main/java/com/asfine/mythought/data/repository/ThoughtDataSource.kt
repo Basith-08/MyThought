@@ -1,0 +1,13 @@
+package com.asfine.mythought.data.repository
+
+import com.asfine.mythought.data.model.DashboardSummary
+import com.asfine.mythought.data.model.Thought
+
+interface ThoughtDataSource {
+    suspend fun saveThought(content: String)
+    suspend fun getThoughts(): List<Thought>
+    suspend fun getThoughtById(id: String): Thought
+    suspend fun updateThought(id: String, content: String)
+    suspend fun deleteThought(id: String)
+    suspend fun getDashboardSummary(): DashboardSummary
+}

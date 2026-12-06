@@ -4,57 +4,82 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.asfine.mythought.data.model.Thought
+import com.asfine.mythought.data.repository.ThoughtDataSource
 import com.asfine.mythought.data.repository.ThoughtRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-class DetailViewModel : ViewModel() {
-    private val repository = ThoughtRepository()
+class DetailViewModel(
+    private val repository: ThoughtDataSource = ThoughtRepository()
+) : ViewModel() {
     var thought by mutableStateOf<Thought?>(null)
         private set
     var errorMessage by mutableStateOf<String?>(null)
         private set
+    var isLoading by mutableStateOf(false)
+        private set
+    var isSaving by mutableStateOf(false)
+        private set
+    var isDeleting by mutableStateOf(false)
+        private set
+    private var loadJob: Job? = null
 
     fun load(id: String) {
-        viewModelScope.launch {
+        if (isSaving || isDeleting) return
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            isLoading = true
             try {
                 errorMessage = null
                 thought = repository.getThoughtById(id)
-            } catch (e: Exception) {
-                errorMessage = e.message
-                thought = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                errorMessage = "Catatan gagal dimuat. Periksa koneksi lalu coba lagi."
+            } finally {
+                isLoading = false
             }
         }
     }
-    fun deleteThought(
-        id: String,
-        onSuccess: () -> Unit
-    ) {
+
+    fun deleteThought(id: String, onSuccess: () -> Unit) {
+        if (isLoading || isSaving || isDeleting) return
+        isDeleting = true
         viewModelScope.launch {
             try {
                 errorMessage = null
                 repository.deleteThought(id)
                 onSuccess()
-            } catch (e: Exception) {
-                errorMessage = e.message
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                errorMessage = "Catatan belum terhapus. Silakan coba lagi."
+            } finally {
+                isDeleting = false
             }
         }
     }
-    fun updateThought(
-        id: String,
-        content: String,
-        onSuccess: () -> Unit
-    ) {
+
+    fun updateThought(id: String, content: String, onSuccess: () -> Unit) {
+        if (isLoading || isSaving || isDeleting) return
+        if (content.isBlank() || content.length > 5000) {
+            errorMessage = "Isi catatan harus 1–5000 karakter dan tidak boleh kosong."
+            return
+        }
+        isSaving = true
         viewModelScope.launch {
             try {
                 errorMessage = null
-                repository.updateThought(
-                    id,
-                    content
-                )
-                load(id)
+                repository.updateThought(id, content)
+                thought = thought?.copy(content = content)
                 onSuccess()
-            } catch (e: Exception) {
-                errorMessage = e.message
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                errorMessage = "Perubahan belum tersimpan. Tulisanmu tetap ada; coba lagi."
+            } finally {
+                isSaving = false
             }
         }
     }

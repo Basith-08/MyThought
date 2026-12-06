@@ -12,10 +12,10 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 
-class ThoughtRepository {
+class ThoughtRepository : ThoughtDataSource {
     private val client = SupabaseProvider.client
 
-    suspend fun saveThought(content: String) {
+    override suspend fun saveThought(content: String) {
         val userId = client.auth.currentSessionOrNull()?.user?.id
             ?: error("Sesi login tidak ditemukan. Silakan login ulang.")
 
@@ -28,7 +28,7 @@ class ThoughtRepository {
                 )
             )
     }
-    suspend fun getThoughts(): List<Thought> {
+    override suspend fun getThoughts(): List<Thought> {
         return client
             .from("thoughts")
             .select {
@@ -39,7 +39,7 @@ class ThoughtRepository {
             }
             .decodeList()
     }
-    suspend fun getThoughtById(id: String): Thought {
+    override suspend fun getThoughtById(id: String): Thought {
         return client
             .from("thoughts")
             .select {
@@ -50,7 +50,7 @@ class ThoughtRepository {
             .decodeSingle()
     }
 
-    suspend fun updateThought(
+    override suspend fun updateThought(
         id: String,
         content: String
     ) {
@@ -67,7 +67,7 @@ class ThoughtRepository {
                 }
             }
     }
-    suspend fun deleteThought(
+    override suspend fun deleteThought(
         id: String
     ) {
         client
@@ -78,7 +78,7 @@ class ThoughtRepository {
                 }
             }
     }
-    suspend fun getDashboardSummary(): DashboardSummary {
+    override suspend fun getDashboardSummary(): DashboardSummary {
         val thoughts = getThoughts()
         val today = LocalDate.now()
         val thoughtDates = thoughts.mapNotNull {

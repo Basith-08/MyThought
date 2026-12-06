@@ -36,6 +36,7 @@ import com.asfine.mythought.data.DraftStore
 import com.asfine.mythought.viewmodel.DraftViewModel
 import androidx.navigation.compose.*
 import com.asfine.mythought.ui.components.BottomBar
+import com.asfine.mythought.ui.components.RequestStatus
 import com.asfine.mythought.ui.history.HistoryScreen
 import com.asfine.mythought.ui.write.WriteThoughtScreen
 import com.asfine.mythought.viewmodel.ThoughtViewModel
@@ -171,15 +172,21 @@ fun MainNavigation(
                 LaunchedEffect(id) {
                     vm.load(id)
                 }
-                vm.thought?.let {
+                val thought = vm.thought
+                if (thought == null) {
+                    RequestStatus(vm.isLoading, vm.errorMessage) { vm.load(id) }
+                } else {
                     ThoughtDetailScreen(
-                        thought = it,
-                        onUpdate = { newContent ->
+                        thought = thought,
+                        isSaving = vm.isSaving,
+                        isDeleting = vm.isDeleting,
+                        errorMessage = vm.errorMessage,
+                        onUpdate = { newContent, onSaved ->
                             vm.updateThought(
                                 id = id,
                                 content = newContent
                             ) {
-                                vm.load(id)
+                                onSaved()
                             }
                         },
                         onDelete = {
