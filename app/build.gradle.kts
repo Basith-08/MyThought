@@ -12,9 +12,30 @@ val keystoreProperties = Properties().apply {
     }
 }
 
-fun readSigningConfig(name: String): String {
-    return keystoreProperties.getProperty(name)?.takeIf { it.isNotBlank() }
-        ?: error("Missing required signing property `$name` in keystore.properties.")
+fun readSigningConfig(name: String, environmentName: String): String {
+    return providers.environmentVariable(environmentName).orNull?.takeIf { it.isNotBlank() }
+        ?: keystoreProperties.getProperty(name)?.takeIf { it.isNotBlank() }
+        ?: error("Missing signing config: set $environmentName or `$name` in keystore.properties.")
+}
+
+val hasReleaseSigning = keystorePropertiesFile.exists() ||
+    providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull?.isNotBlank() == true
+
+if (providers.environmentVariable("REQUIRE_RELEASE_SIGNING").orNull == "true") {
+    check(hasReleaseSigning) { "Release signing is required for CI distribution." }
+}
+
+val releaseVersion = providers.environmentVariable("RELEASE_VERSION").orNull
+val releaseVersionParts = releaseVersion?.let { version ->
+    require(Regex("""(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})""").matches(version)) {
+        "RELEASE_VERSION must be MAJOR.MINOR.PATCH (minor and patch below 1000)."
+    }
+    version.split(".").map(String::toInt)
+}
+val releaseVersionCode = releaseVersionParts?.let { (major, minor, patch) ->
+    val code = major.toLong() * 1_000_000 + minor * 1_000 + patch
+    require(code in 1..2_100_000_000L) { "Release version exceeds Android versionCode limits." }
+    code.toInt()
 }
 val localProperties = Properties().apply {
     val localPropertiesFile = rootProject.file("local.properties")
@@ -44,12 +65,12 @@ android {
         }
     }
     signingConfigs {
-        if (keystorePropertiesFile.exists()) {
+        if (hasReleaseSigning) {
             create("release") {
-                storeFile = rootProject.file(readSigningConfig("storeFile"))
-                storePassword = readSigningConfig("storePassword")
-                keyAlias = readSigningConfig("keyAlias")
-                keyPassword = readSigningConfig("keyPassword")
+                storeFile = rootProject.file(readSigningConfig("storeFile", "ANDROID_KEYSTORE_PATH"))
+                storePassword = readSigningConfig("storePassword", "ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = readSigningConfig("keyAlias", "ANDROID_KEY_ALIAS")
+                keyPassword = readSigningConfig("keyPassword", "ANDROID_KEY_PASSWORD")
             }
         }
     }
@@ -58,8 +79,8 @@ android {
         applicationId = "com.asfine.mythought"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = releaseVersionCode ?: 1
+        versionName = releaseVersion ?: "1.0"
 
         buildConfigField(
             "String",
