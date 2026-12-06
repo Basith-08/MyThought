@@ -1,6 +1,9 @@
 package com.asfine.mythought.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.asfine.mythought.auth.AuthState
 import com.asfine.mythought.ui.auth.LoginScreen
@@ -29,13 +32,17 @@ fun AppNavigation(
             )
         }
         AuthState.LoggedIn -> {
-            MainNavigation(
-                authVm = authVm,
-                isDarkModeEnabled = isDarkModeEnabled,
-                onDarkModeToggle = onDarkModeToggle,
-                isFingerprintEnabled = isFingerprintEnabled,
-                onFingerprintToggle = onFingerprintToggle
-            )
+            key(authVm.sessionOwner) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides authVm.sessionOwner) {
+                    MainNavigation(
+                        authVm = authVm,
+                        isDarkModeEnabled = isDarkModeEnabled,
+                        onDarkModeToggle = onDarkModeToggle,
+                        isFingerprintEnabled = isFingerprintEnabled,
+                        onFingerprintToggle = onFingerprintToggle
+                    )
+                }
+            }
         }
     }
 }

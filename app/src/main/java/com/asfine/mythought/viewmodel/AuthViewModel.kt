@@ -9,12 +9,25 @@ import androidx.credentials.CredentialManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.asfine.mythought.auth.AuthState
+import com.asfine.mythought.auth.SessionViewModelOwner
+import kotlinx.coroutines.CancellationException
 import com.asfine.mythought.data.model.UserProfile
 import com.asfine.mythought.data.repository.AuthRepository
 import kotlinx.coroutines.launch
 
 class AuthViewModel : ViewModel() {
     private val repository = AuthRepository()
+    var sessionOwner by mutableStateOf(SessionViewModelOwner())
+        private set
+
+    private fun resetSession() {
+        sessionOwner.clear()
+        sessionOwner = SessionViewModelOwner()
+    }
+
+    override fun onCleared() {
+        sessionOwner.clear()
+    }
     var authState by mutableStateOf<AuthState>(
         AuthState.Loading
     )
@@ -40,9 +53,13 @@ class AuthViewModel : ViewModel() {
             try {
                 authError = null
                 repository.signInWithGoogle(idToken)
+                resetSession()
                 profile = repository.getCurrentUserProfile()
                 authState = AuthState.LoggedIn
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                resetSession()
                 authState = AuthState.LoggedOut
                 authError = e.message ?: "Login Google gagal. Coba lagi."
             } finally {
@@ -70,6 +87,7 @@ class AuthViewModel : ViewModel() {
                     .clearCredentialState(ClearCredentialStateRequest())
             } catch (_: Exception) {
             }
+            resetSession()
             authState = AuthState.LoggedOut
             authError = null
             profile = null
