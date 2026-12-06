@@ -168,6 +168,42 @@ CI memakai environment variable `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSW
 `ANDROID_KEY_ALIAS`, dan `ANDROID_KEY_PASSWORD`; nilainya mengungguli properti lokal.
 `REQUIRE_RELEASE_SIGNING=true` membuat build CI gagal jika konfigurasi signing tidak tersedia.
 
+## Migrasi dan pengujian regresi
+
+Sebelum memasang versi aplikasi yang memakai dashboard RPC, jalankan migrasi baru berikut
+secara berurutan di Supabase SQL Editor (migrasi awal yang sudah dijalankan tidak perlu diulang):
+
+1. `supabase/migrations/20261207000100_dashboard_summary.sql`
+2. `supabase/migrations/20261207000200_validate_thought_content.sql`
+
+Migrasi pertama menghitung statistik seluruh catatan di server dengan hak pemanggil (RLS tetap berlaku),
+menggunakan zona waktu Asia/Jakarta. Riwayat dimuat 50 catatan per halaman.
+Migrasi kedua membatasi isi baru/hasil edit menjadi teks tidak kosong maksimal 5000 karakter.
+Catatan lama yang tidak valid tidak dihapus; constraint divalidasi penuh jika seluruh data lama valid.
+
+Draft tulisan disimpan otomatis di DataStore lokal per akun, dan dibersihkan setelah penyimpanan
+server berhasil. Draft tidak disinkronkan ke perangkat lain. Edit yang belum dikirim dipulihkan
+melalui saved instance state. Menghapus data aplikasi juga menghapus draft lokal.
+State catatan dalam ViewModel dibatasi ke satu sesi dan dibersihkan saat logout.
+Jika biometrik tidak tersedia, layar tetap terkunci dan menyediakan percobaan ulang.
+
+Jalankan pemeriksaan Android:
+
+```bash
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+```
+
+Unit test memakai JUnit4, coroutine test dispatcher, dan fake repository melalui constructor injection.
+Test mencakup perubahan sesi, error penyimpanan, draft, invalidasi dashboard, pagination,
+validasi isi, dan batas tanggal Jakarta. Test contoh aritmetika sudah diganti test perilaku.
+
+CI juga menjalankan seluruh migrasi dan `supabase/tests/thoughts_regression.sql` pada PostgreSQL
+sementara, dengan stub minimal `auth.uid()` dan dua akun uji. Test memeriksa RLS CRUD,
+validasi isi, dan statistik untuk lebih dari 1000 catatan. Ini tidak memakai database produksi.
+**Jangan jalankan `supabase/tests/bootstrap.sql` di proyek Supabase hosted.**
+Test ini tidak menggantikan pemeriksaan integrasi login Google, rotasi layar, biometrik, dan
+pergantian akun di perangkat nyata.
+
 ## Struktur Singkat
 
 ```text
