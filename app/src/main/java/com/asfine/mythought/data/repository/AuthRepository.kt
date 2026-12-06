@@ -28,6 +28,8 @@ class AuthRepository {
         client.auth.signOut()
     }
 
+    fun currentUserId(): String? = client.auth.currentSessionOrNull()?.user?.id
+
     fun hasSession(): Boolean {
         return client.auth.currentSessionOrNull() != null
     }

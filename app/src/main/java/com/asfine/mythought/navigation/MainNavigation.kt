@@ -30,6 +30,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.asfine.mythought.data.DraftStore
+import com.asfine.mythought.viewmodel.DraftViewModel
 import androidx.navigation.compose.*
 import com.asfine.mythought.ui.components.BottomBar
 import com.asfine.mythought.ui.history.HistoryScreen
@@ -86,6 +90,9 @@ fun MainNavigation(
     val navController = rememberNavController()
     val backStackEntry = navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry.value?.destination?.route
+    val draftVm: DraftViewModel = viewModel(factory = viewModelFactory {
+        initializer { DraftViewModel(DraftStore(context, requireNotNull(authVm.userId))) }
+    })
     val vm: ThoughtViewModel = viewModel()
     val dashboardVm: DashboardViewModel = viewModel()
     LaunchedEffect(Unit) {
@@ -207,11 +214,16 @@ fun MainNavigation(
             }
             composable(Screen.Write.route) {
                 WriteThoughtScreen(
+                    content = draftVm.content,
+                    onContentChange = draftVm::update,
+                    isDraftLoaded = draftVm.isLoaded,
+                    onRetryDraft = draftVm::load,
                     isSaving = vm.isSaving,
-                    errorMessage = vm.errorMessage,
+                    errorMessage = draftVm.errorMessage ?: vm.errorMessage,
                     onClearError = vm::clearError,
                     onSave = { content ->
                         vm.saveThought(content) {
+                            draftVm.clearSavedContent(content)
                             navController.navigateSingleTop(Screen.History.route)
                         }
                     }

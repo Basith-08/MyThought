@@ -1,6 +1,7 @@
 package com.asfine.mythought.ui.detail
 
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -25,11 +26,11 @@ fun ThoughtDetailScreen(
     onDelete: () -> Unit
 ) {
     val date = thought.createdAt.toJakartaDateTimeOrNull()
-    var isEditing by remember {
+    var isEditing by rememberSaveable(thought.id) {
         mutableStateOf(false)
     }
 
-    var content by remember {
+    var content by rememberSaveable(thought.id) {
         mutableStateOf(thought.content)
     }
     Scaffold(

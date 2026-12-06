@@ -25,15 +25,15 @@ import java.util.Locale
 
 @Composable
 fun WriteThoughtScreen(
+    content: String,
+    onContentChange: (String) -> Unit,
+    isDraftLoaded: Boolean,
+    onRetryDraft: () -> Unit,
     isSaving: Boolean,
     errorMessage: String?,
     onClearError: () -> Unit,
     onSave: (String) -> Unit
 ) {
-
-    var content by remember {
-        mutableStateOf("")
-    }
 
     val dateFormatter = remember {
         DateTimeFormatter.ofPattern(
@@ -118,12 +118,13 @@ fun WriteThoughtScreen(
                     BasicTextField(
 
                         value = content,
+                        enabled = isDraftLoaded && !isSaving,
 
                         onValueChange = {
                             onClearError()
 
                             if (it.length <= 5000)
-                                content = it
+                                onContentChange(it)
 
                         },
 
@@ -163,11 +164,15 @@ fun WriteThoughtScreen(
 
             Spacer(Modifier.height(24.dp))
 
+            if (!isDraftLoaded) {
+                PrimaryButton(text = "Muat ulang draft", onClick = onRetryDraft)
+                Spacer(Modifier.height(12.dp))
+            }
             PrimaryButton(
 
                 text = if (isSaving) "Menyimpan..." else "Simpan Pikiran",
 
-                enabled = content.isNotBlank() && !isSaving,
+                enabled = isDraftLoaded && content.isNotBlank() && !isSaving,
 
                 onClick = {
                     onClearError()

@@ -17,6 +17,8 @@ import kotlinx.coroutines.launch
 
 class AuthViewModel : ViewModel() {
     private val repository = AuthRepository()
+    val userId: String? get() = repository.currentUserId()
+
     var sessionOwner by mutableStateOf(SessionViewModelOwner())
         private set
 
