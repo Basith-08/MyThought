@@ -43,7 +43,9 @@ jobs:
           for migration in supabase/migrations/*.sql; do
             docker exec -i "$DATABASE_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < "$migration"
           done
-          docker exec -i "$DATABASE_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/thoughts_regression.sql
+          for regression in supabase/tests/*_regression.sql; do
+            docker exec -i "$DATABASE_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < "$regression"
+          done
 
   build:
     name: Test and build debug
