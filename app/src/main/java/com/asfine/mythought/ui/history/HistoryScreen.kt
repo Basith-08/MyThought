@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.asfine.mythought.core.jakartaNow
@@ -44,7 +45,7 @@ fun HistoryScreen(
         AppTopBar(title = "Riwayat", subtitle = "${thoughts.size} catatan dimuat")
     }) { padding ->
         PullToRefreshBox(
-            modifier = Modifier.padding(padding),
+            modifier = Modifier.padding(padding).fillMaxSize(),
             state = rememberPullToRefreshState(),
             isRefreshing = isRefreshing,
             onRefresh = onRefresh
@@ -63,7 +64,14 @@ fun HistoryScreen(
                         }
                     }
                     if (thoughts.isEmpty()) {
-                        item("empty") { EmptyState() }
+                        item("empty") {
+                            Box(
+                                modifier = Modifier.fillParentMaxSize().padding(24.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                EmptyState()
+                            }
+                        }
                     }
                     grouped.forEach { (header, entries) ->
                         item("header_$header") {
