@@ -37,6 +37,7 @@ import com.asfine.mythought.viewmodel.DraftViewModel
 import androidx.navigation.compose.*
 import com.asfine.mythought.ui.components.BottomBar
 import com.asfine.mythought.ui.components.RequestStatus
+import com.asfine.mythought.ui.components.ProtectedContent
 import com.asfine.mythought.ui.history.HistoryScreen
 import com.asfine.mythought.ui.write.WriteThoughtScreen
 import com.asfine.mythought.viewmodel.ThoughtViewModel
@@ -130,14 +131,12 @@ fun MainNavigation(
         }
     }
 
-    if (!isUnlocked) {
-        BiometricLockScreen(
-            error = biometricError,
-            onUnlock = requestBiometricUnlock
-        )
-        return
-    }
-
+    ProtectedContent(
+        isUnlocked = isUnlocked,
+        lockedContent = {
+            BiometricLockScreen(error = biometricError, onUnlock = requestBiometricUnlock)
+        }
+    ) {
     Scaffold(
         bottomBar = {
             BottomBar(
@@ -273,6 +272,7 @@ fun MainNavigation(
                 )
             }
         }
+    }
     }
 }
 

@@ -201,8 +201,15 @@ CI juga menjalankan seluruh migrasi dan `supabase/tests/thoughts_regression.sql`
 sementara, dengan stub minimal `auth.uid()` dan dua akun uji. Test memeriksa RLS CRUD,
 validasi isi, dan statistik untuk lebih dari 1000 catatan. Ini tidak memakai database produksi.
 **Jangan jalankan `supabase/tests/bootstrap.sql` di proyek Supabase hosted.**
-Test ini tidak menggantikan pemeriksaan integrasi login Google, rotasi layar, biometrik, dan
-pergantian akun di perangkat nyata.
+Test UI/perangkat untuk pemulihan editor, error simpan, konfirmasi hapus, konten terkunci, dan
+isolasi draft lokal dapat dijalankan dengan perangkat/emulator terhubung:
+
+```bash
+./gradlew :app:connectedDebugAndroidTest
+```
+
+Test ini tidak menggantikan pemeriksaan integrasi login Google dan prompt biometrik sistem
+serta pergantian akun nyata di perangkat.
 
 ## Struktur Singkat
 

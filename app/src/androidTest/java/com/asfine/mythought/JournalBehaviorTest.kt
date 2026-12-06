@@ -67,6 +67,33 @@ class JournalBehaviorTest {
         compose.runOnIdle { assertEquals(1, deletes) }
     }
 
+    @Test fun lockingHidesPrivateContentWithoutDiscardingEditor() {
+        val unlocked = mutableStateOf(true)
+        var backgroundClicks = 0
+        compose.setContent {
+            MaterialTheme {
+                com.asfine.mythought.ui.components.ProtectedContent(
+                    isUnlocked = unlocked.value,
+                    lockedContent = {
+                        androidx.compose.material3.Button(onClick = { unlocked.value = true }) {
+                            androidx.compose.material3.Text("Unlock")
+                        }
+                    }
+                ) {
+                    ThoughtDetailScreen(thought, false, false, null, { _, _ -> }, { backgroundClicks++ })
+                }
+            }
+        }
+        compose.onNodeWithText("Edit").performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement("Private draft")
+        compose.runOnIdle { unlocked.value = false }
+        compose.onNode(hasSetTextAction()).assertDoesNotExist()
+        compose.onNodeWithText("Hapus").assertDoesNotExist()
+        compose.onNodeWithText("Unlock").performClick()
+        compose.onNode(hasSetTextAction()).assertTextContains("Private draft")
+        compose.runOnIdle { assertEquals(0, backgroundClicks) }
+    }
+
     @Test fun diskDraftsAreIsolatedByAccountAndRestoredByNewStore() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val aliceId = "test-${UUID.randomUUID()}"
