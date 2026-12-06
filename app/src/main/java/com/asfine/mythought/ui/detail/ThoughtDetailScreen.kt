@@ -10,6 +10,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.asfine.mythought.core.toJakartaDateTimeOrNull
 import com.asfine.mythought.data.model.Thought
+import com.asfine.mythought.data.model.Mood
+import com.asfine.mythought.ui.components.MoodSelector
+import com.asfine.mythought.ui.components.MoodLabel
 import com.asfine.mythought.ui.components.AppTopBar
 import com.asfine.mythought.ui.components.TagEditor
 import com.asfine.mythought.ui.components.ThoughtTagList
@@ -25,13 +28,14 @@ fun ThoughtDetailScreen(
     isSaving: Boolean,
     isDeleting: Boolean,
     errorMessage: String?,
-    onUpdate: (String, List<String>, () -> Unit) -> Unit,
+    onUpdate: (String, List<String>, Mood?, () -> Unit) -> Unit,
     onDelete: () -> Unit
 ) {
     val date = thought.createdAt.toJakartaDateTimeOrNull()
     var isEditing by rememberSaveable(thought.id) { mutableStateOf(false) }
     var content by rememberSaveable(thought.id) { mutableStateOf(thought.content) }
     var tagsText by rememberSaveable(thought.id) { mutableStateOf(thought.tags.joinToString(", ")) }
+    var mood by rememberSaveable(thought.id) { mutableStateOf(thought.mood) }
     var confirmDelete by rememberSaveable(thought.id) { mutableStateOf(false) }
     val isBusy = isSaving || isDeleting
 
@@ -71,10 +75,16 @@ fun ThoughtDetailScreen(
                 )
                 Spacer(Modifier.height(12.dp))
                 TagEditor(tagsText, { tagsText = it }, enabled = !isBusy)
+                Spacer(Modifier.height(12.dp))
+                MoodSelector(mood, { mood = it }, enabled = !isBusy)
             } else {
                 Text(thought.content, style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(12.dp))
                 ThoughtTagList(thought.tags)
+                thought.mood?.let {
+                    Spacer(Modifier.height(12.dp))
+                    MoodLabel(it)
+                }
             }
             if (errorMessage != null) {
                 Spacer(Modifier.height(12.dp))
@@ -85,16 +95,16 @@ fun ThoughtDetailScreen(
                 Button(
                     enabled = !isBusy && content.isNotBlank() && ThoughtTags.error(ThoughtTags.parse(tagsText)) == null,
                     modifier = Modifier.fillMaxWidth(),
-                    onClick = { onUpdate(content, ThoughtTags.parse(tagsText)) { isEditing = false } }
+                    onClick = { onUpdate(content, ThoughtTags.parse(tagsText), mood) { isEditing = false } }
                 ) { Text(if (isSaving) "Menyimpan..." else "Simpan") }
                 OutlinedButton(
                     enabled = !isBusy, modifier = Modifier.fillMaxWidth(),
-                    onClick = { content = thought.content; tagsText = thought.tags.joinToString(", "); isEditing = false }
+                    onClick = { content = thought.content; tagsText = thought.tags.joinToString(", "); mood = thought.mood; isEditing = false }
                 ) { Text("Batal") }
             } else {
                 OutlinedButton(
                     enabled = !isBusy, modifier = Modifier.fillMaxWidth(),
-                    onClick = { content = thought.content; tagsText = thought.tags.joinToString(", "); isEditing = true }
+                    onClick = { content = thought.content; tagsText = thought.tags.joinToString(", "); mood = thought.mood; isEditing = true }
                 ) { Text("Edit") }
             }
             Spacer(Modifier.height(12.dp))

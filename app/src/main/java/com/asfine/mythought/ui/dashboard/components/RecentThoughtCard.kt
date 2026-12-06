@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.asfine.mythought.data.model.Thought
+import com.asfine.mythought.ui.components.MoodLabel
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -76,6 +77,10 @@ fun RecentThoughtCard(
             Spacer(
                 Modifier.height(12.dp)
             )
+            thought.mood?.let {
+                MoodLabel(it)
+                Spacer(Modifier.height(8.dp))
+            }
             Text(
                 text = thought.content,
                 maxLines = 3,

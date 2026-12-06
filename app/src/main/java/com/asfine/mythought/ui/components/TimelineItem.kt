@@ -81,6 +81,10 @@ fun TimelineItem(
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis
             )
+            thought.mood?.let {
+                Spacer(Modifier.height(8.dp))
+                MoodLabel(it)
+            }
             if (thought.tags.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 ThoughtTagList(thought.tags)

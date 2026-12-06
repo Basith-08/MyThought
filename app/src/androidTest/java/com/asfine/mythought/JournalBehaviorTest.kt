@@ -8,6 +8,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.asfine.mythought.data.DraftStore
 import com.asfine.mythought.data.model.Thought
+import com.asfine.mythought.data.model.Mood
+import com.asfine.mythought.data.model.ThoughtDraft
 import com.asfine.mythought.ui.detail.ThoughtDetailScreen
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -23,15 +25,17 @@ class JournalBehaviorTest {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
             MaterialTheme {
-                ThoughtDetailScreen(thought, false, false, null, { _, _, _ -> }, {})
+                ThoughtDetailScreen(thought, false, false, null, { _, _, _, _ -> }, {})
             }
         }
         compose.onNodeWithText("Edit").performClick()
         compose.onNodeWithContentDescription("Isi catatan").performTextReplacement("Unsaved draft")
         compose.onNodeWithText("Tag (opsional)").performScrollTo().performTextReplacement("pekerjaan, ide")
+        compose.onNodeWithContentDescription("Mood Senang").performScrollTo().performClick()
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithContentDescription("Isi catatan").assertTextContains("Unsaved draft")
         compose.onNodeWithText("Tag (opsional)").assertTextContains("pekerjaan, ide")
+        compose.onNodeWithContentDescription("Mood Senang").assertIsSelected()
     }
 
     @Test fun failedSaveKeepsEditorAndDisplaysError() {
@@ -40,7 +44,7 @@ class JournalBehaviorTest {
             MaterialTheme {
                 ThoughtDetailScreen(
                     thought, false, false, error.value,
-                    onUpdate = { _, _, _ -> error.value = "Belum tersimpan" },
+                    onUpdate = { _, _, _, _ -> error.value = "Belum tersimpan" },
                     onDelete = {}
                 )
             }
@@ -49,7 +53,7 @@ class JournalBehaviorTest {
         compose.onNodeWithContentDescription("Isi catatan").performTextReplacement("Changed")
         compose.onNodeWithText("Simpan").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Isi catatan").assertTextContains("Changed")
-        compose.onNodeWithText("Belum tersimpan").assertIsDisplayed()
+        compose.onNodeWithText("Belum tersimpan").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun editingCanChangeAndRemoveTags() {
@@ -58,8 +62,8 @@ class JournalBehaviorTest {
             MaterialTheme {
                 ThoughtDetailScreen(
                     displayed.value, false, false, null,
-                    onUpdate = { content, tags, done ->
-                        displayed.value = displayed.value.copy(content = content, tags = tags)
+                    onUpdate = { content, tags, mood, done ->
+                        displayed.value = displayed.value.copy(content = content, tags = tags, mood = mood)
                         done()
                     },
                     onDelete = {}
@@ -78,11 +82,37 @@ class JournalBehaviorTest {
         compose.onNodeWithText("#family").assertDoesNotExist()
     }
 
+    @Test fun editingCanChangeAndClearMood() {
+        val displayed = mutableStateOf(thought.copy(mood = Mood.GOOD))
+        compose.setContent {
+            MaterialTheme {
+                ThoughtDetailScreen(
+                    displayed.value, false, false, null,
+                    onUpdate = { content, tags, mood, done ->
+                        displayed.value = displayed.value.copy(content = content, tags = tags, mood = mood)
+                        done()
+                    },
+                    onDelete = {}
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("Mood Senang").assertExists()
+        compose.onNodeWithText("Edit").performClick()
+        compose.onNodeWithContentDescription("Mood Sedih").performScrollTo().performClick()
+        compose.onNodeWithText("Simpan").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Mood Sedih").assertExists()
+        compose.onNodeWithText("Edit").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Mood Tanpa mood").performScrollTo().performClick()
+        compose.onNodeWithText("Simpan").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Mood Sedih").assertDoesNotExist()
+        compose.runOnIdle { assertNull(displayed.value.mood) }
+    }
+
     @Test fun deletionRequiresExplicitConfirmation() {
         var deletes = 0
         compose.setContent {
             MaterialTheme {
-                ThoughtDetailScreen(thought, false, false, null, { _, _, _ -> }, { deletes++ })
+                ThoughtDetailScreen(thought, false, false, null, { _, _, _, _ -> }, { deletes++ })
             }
         }
         compose.onNodeWithText("Hapus").performClick()
@@ -108,7 +138,7 @@ class JournalBehaviorTest {
                         }
                     }
                 ) {
-                    ThoughtDetailScreen(thought, false, false, null, { _, _, _ -> }, { backgroundClicks++ })
+                    ThoughtDetailScreen(thought, false, false, null, { _, _, _, _ -> }, { backgroundClicks++ })
                 }
             }
         }
@@ -129,12 +159,16 @@ class JournalBehaviorTest {
         val alice = DraftStore(context, aliceId)
         val bob = DraftStore(context, bobId)
         try {
-            alice.save("Alice private draft")
-            bob.save("Bob private draft")
+            alice.saveDraft(ThoughtDraft("Alice private draft", "ide", Mood.GOOD))
+            bob.saveDraft(ThoughtDraft("Bob private draft", "", Mood.LOW))
+            assertEquals(Mood.GOOD, DraftStore(context, aliceId).loadDraft().mood)
+            assertEquals(Mood.LOW, DraftStore(context, bobId).loadDraft().mood)
             assertEquals("Alice private draft", DraftStore(context, aliceId).load())
             assertEquals("Bob private draft", DraftStore(context, bobId).load())
             alice.save("")
             assertEquals("", alice.load())
+            assertNull(alice.loadDraft().mood)
+            assertEquals(Mood.LOW, bob.loadDraft().mood)
             assertEquals("Bob private draft", bob.load())
         } finally {
             alice.save("")

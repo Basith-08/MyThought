@@ -20,6 +20,8 @@ import com.asfine.mythought.ui.components.AppTopBar
 import com.asfine.mythought.core.jakartaNow
 import com.asfine.mythought.ui.components.PrimaryButton
 import com.asfine.mythought.ui.components.TagEditor
+import com.asfine.mythought.ui.components.MoodSelector
+import com.asfine.mythought.data.model.Mood
 import com.asfine.mythought.core.ThoughtTags
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -34,12 +36,14 @@ fun WriteThoughtScreen(
     onContentChange: (String) -> Unit,
     tagsText: String,
     onTagsChange: (String) -> Unit,
+    mood: Mood?,
+    onMoodChange: (Mood?) -> Unit,
     isDraftLoaded: Boolean,
     onRetryDraft: () -> Unit,
     isSaving: Boolean,
     errorMessage: String?,
     onClearError: () -> Unit,
-    onSave: (String, List<String>) -> Unit
+    onSave: (String, List<String>, Mood?) -> Unit
 ) {
 
     val dateFormatter = remember {
@@ -162,6 +166,8 @@ fun WriteThoughtScreen(
 
             Spacer(Modifier.height(12.dp))
             TagEditor(tagsText, onTagsChange, enabled = isDraftLoaded && !isSaving)
+            Spacer(Modifier.height(12.dp))
+            MoodSelector(mood, onMoodChange, enabled = isDraftLoaded && !isSaving)
 
             if (!errorMessage.isNullOrBlank()) {
                 Spacer(Modifier.height(12.dp))
@@ -187,7 +193,7 @@ fun WriteThoughtScreen(
                 onClick = {
                     onClearError()
 
-                    onSave(content, ThoughtTags.parse(tagsText))
+                    onSave(content, ThoughtTags.parse(tagsText), mood)
 
                 }
 
