@@ -240,6 +240,10 @@ fun MainNavigation(
                 HistoryScreen(
                     thoughts = vm.thoughts,
                     isRefreshing = vm.isRefreshing,
+                    isLoadingMore = vm.isLoadingMore,
+                    hasMore = vm.hasMore,
+                    errorMessage = vm.errorMessage,
+                    onLoadMore = vm::loadMore,
                     onRefresh = {
                         vm.loadThoughts()
                     },

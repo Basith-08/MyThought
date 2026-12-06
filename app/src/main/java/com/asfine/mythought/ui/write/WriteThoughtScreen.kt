@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.asfine.mythought.ui.components.AppTopBar
+import com.asfine.mythought.core.jakartaNow
 import com.asfine.mythought.ui.components.PrimaryButton
 import java.time.LocalDate
 import java.time.LocalTime
@@ -80,12 +81,12 @@ fun WriteThoughtScreen(
             Spacer(Modifier.height(4.dp))
 
             Text(
-                text = LocalDate.now().format(dateFormatter),
+                text = jakartaNow().format(dateFormatter),
                 style = MaterialTheme.typography.bodyMedium
             )
 
             Text(
-                text = LocalTime.now().format(timeFormatter) + " WIB",
+                text = jakartaNow().format(timeFormatter) + " WIB",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

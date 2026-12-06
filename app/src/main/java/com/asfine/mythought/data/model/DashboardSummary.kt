@@ -1,5 +1,6 @@
 package com.asfine.mythought.data.model
 
+@kotlinx.serialization.Serializable
 data class DashboardSummary(
     val totalThoughts: Int,
     val todayThoughts: Int,

@@ -1,16 +1,12 @@
 package com.asfine.mythought.data.repository
 
-import com.asfine.mythought.core.toJakartaDateTimeOrNull
 import com.asfine.mythought.data.SupabaseProvider
 import com.asfine.mythought.data.model.DashboardSummary
 import com.asfine.mythought.data.model.Thought
-import com.asfine.mythought.data.model.WeeklyActivity
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
-import java.time.LocalDate
-import java.time.format.TextStyle
-import java.util.Locale
+import io.github.jan.supabase.postgrest.postgrest
 
 class ThoughtRepository : ThoughtDataSource {
     private val client = SupabaseProvider.client
@@ -30,7 +26,8 @@ class ThoughtRepository : ThoughtDataSource {
             )
         ThoughtChanges.notifyChanged()
     }
-    override suspend fun getThoughts(): List<Thought> {
+    override suspend fun getThoughts(offset: Int, pageSize: Int): List<Thought> {
+        require(offset >= 0 && pageSize in 1..100)
         return client
             .from("thoughts")
             .select {
@@ -38,6 +35,8 @@ class ThoughtRepository : ThoughtDataSource {
                     column = "created_at",
                     order = Order.DESCENDING
                 )
+                order("id", Order.DESCENDING)
+                range(offset.toLong()..(offset.toLong() + pageSize - 1))
             }
             .decodeList()
     }
@@ -82,50 +81,6 @@ class ThoughtRepository : ThoughtDataSource {
             }
         ThoughtChanges.notifyChanged()
     }
-    override suspend fun getDashboardSummary(): DashboardSummary {
-        val thoughts = getThoughts()
-        val today = LocalDate.now()
-        val thoughtDates = thoughts.mapNotNull {
-            it.createdAt.toJakartaDateTimeOrNull()
-        }
-        val totalThoughts = thoughts.size
-        val todayThoughts = thoughtDates.count {
-            it.toLocalDate() == today
-        }
-        val activeDays = thoughtDates
-            .map { it.toLocalDate() }
-            .distinct()
-            .size
-        val totalWords = thoughts.sumOf {
-            it.content
-                .trim()
-                .split("\\s+".toRegex())
-                .size
-        }
-        val weekly = mutableListOf<WeeklyActivity>()
-        repeat(7) { i ->
-            val date = today.minusDays((6 - i).toLong())
-            val count = thoughtDates.count {
-                it.toLocalDate() == date
-            }
-            weekly.add(
-                WeeklyActivity(
-                    day = date.dayOfWeek
-                        .getDisplayName(
-                            TextStyle.SHORT,
-                            Locale.forLanguageTag("id-ID")
-                        ),
-                    total = count
-                )
-            )
-        }
-        return DashboardSummary(
-            totalThoughts = totalThoughts,
-            todayThoughts = todayThoughts,
-            activeDays = activeDays,
-            totalWords = totalWords,
-            weeklyActivity = weekly,
-            recentThoughts = thoughts.take(3)
-        )
-    }
+    override suspend fun getDashboardSummary(): DashboardSummary =
+        client.postgrest.rpc("get_dashboard_summary").decodeAs<DashboardSummary>()
 }

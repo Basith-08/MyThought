@@ -17,34 +17,55 @@ class ThoughtViewModel(
         private set
     var isRefreshing by mutableStateOf(false)
         private set
+    var isLoadingMore by mutableStateOf(false)
+        private set
+    var hasMore by mutableStateOf(true)
+        private set
     var isSaving by mutableStateOf(false)
         private set
     var errorMessage by mutableStateOf<String?>(null)
         private set
     private var request: Job? = null
     private var generation = 0
+    private var nextOffset = 0
 
     init {
-        viewModelScope.launch {
-            repository.changes.collect { loadThoughts() }
-        }
+        viewModelScope.launch { repository.changes.collect { loadThoughts() } }
     }
 
     fun loadThoughts() {
-        val current = ++generation
+        ++generation
         request?.cancel()
+        isLoadingMore = false
+        isRefreshing = true
+        fetchPage(offset = 0, replace = true)
+    }
+
+    fun loadMore() {
+        if (isRefreshing || isLoadingMore || !hasMore) return
+        isLoadingMore = true
+        fetchPage(offset = nextOffset, replace = false)
+    }
+
+    private fun fetchPage(offset: Int, replace: Boolean) {
+        val current = generation
         request = viewModelScope.launch {
-            isRefreshing = true
             try {
                 errorMessage = null
-                val result = repository.getThoughts()
-                if (current == generation) thoughts = result
+                val page = repository.getThoughts(offset, PAGE_SIZE)
+                if (current != generation) return@launch
+                thoughts = (if (replace) page else thoughts + page).distinctBy { it.id }
+                nextOffset = offset + page.size
+                hasMore = page.size == PAGE_SIZE
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 if (current == generation) errorMessage = "Riwayat gagal dimuat. Silakan coba lagi."
             } finally {
-                if (current == generation) isRefreshing = false
+                if (current == generation) {
+                    isRefreshing = false
+                    isLoadingMore = false
+                }
             }
         }
     }
@@ -68,4 +89,6 @@ class ThoughtViewModel(
     }
 
     fun clearError() { errorMessage = null }
+
+    companion object { const val PAGE_SIZE = 50 }
 }

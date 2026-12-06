@@ -1,23 +1,19 @@
 package com.asfine.mythought.ui.history
 
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.asfine.mythought.core.jakartaNow
 import com.asfine.mythought.core.toJakartaDateTimeOrNull
 import com.asfine.mythought.data.model.Thought
-import com.asfine.mythought.ui.components.AppTopBar
-import com.asfine.mythought.ui.components.EmptyState
-import com.asfine.mythought.ui.components.ExpandableDateHeader
-import com.asfine.mythought.ui.components.TimelineItem
-import java.time.LocalDate
+import com.asfine.mythought.ui.components.*
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -26,89 +22,70 @@ import java.util.Locale
 fun HistoryScreen(
     thoughts: List<Thought>,
     isRefreshing: Boolean,
+    isLoadingMore: Boolean,
+    hasMore: Boolean,
+    errorMessage: String?,
+    onLoadMore: () -> Unit,
     onRefresh: () -> Unit,
     onThoughtClick: (Thought) -> Unit
 ) {
-    val refreshState = rememberPullToRefreshState()
-    var expandedHeader by remember {
-        mutableStateOf<String?>(null)
+    var expandedHeader by rememberSaveable { mutableStateOf<String?>(null) }
+    val today = jakartaNow().toLocalDate()
+    val grouped = thoughts.groupBy { thought ->
+        val date = thought.createdAt.toJakartaDateTimeOrNull()?.toLocalDate()
+        when (date) {
+            null -> "Tanggal tidak valid"
+            today -> "Hari Ini"
+            today.minusDays(1) -> "Kemarin"
+            else -> date.format(DateTimeFormatter.ofPattern("dd MMMM yyyy", Locale.forLanguageTag("id-ID")))
+        }
     }
-    val groupedThoughts = thoughts
-        .sortedByDescending {
-            it.createdAt.toJakartaDateTimeOrNull()?.toInstant()
-        }
-        .groupBy { thought ->
-            val date = thought.createdAt.toJakartaDateTimeOrNull()?.toLocalDate()
-            if (date == null) {
-                "Tanggal tidak valid"
-            } else {
-                when (date) {
-                    LocalDate.now() ->
-                        "Hari Ini"
-                    LocalDate.now().minusDays(1) ->
-                        "Kemarin"
-                    else -> date.format(
-                        DateTimeFormatter.ofPattern(
-                            "dd MMMM yyyy",
-                            Locale.forLanguageTag("id-ID")
-                        )
-                    )
-                }
-            }
-        }
-    Scaffold(
-        topBar = {
-            AppTopBar(
-                title = "Riwayat",
-                subtitle = "Semua pikiran yang pernah kamu simpan."
-            )
-        }
-    ) { padding ->
+    Scaffold(topBar = {
+        AppTopBar(title = "Riwayat", subtitle = "${thoughts.size} catatan dimuat")
+    }) { padding ->
         PullToRefreshBox(
-            state = refreshState,
+            modifier = Modifier.padding(padding),
+            state = rememberPullToRefreshState(),
             isRefreshing = isRefreshing,
             onRefresh = onRefresh
         ) {
-            if (thoughts.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                    contentAlignment = Alignment.Center
-                ) {
-
-                    EmptyState()
-                }
-
+            if (thoughts.isEmpty() && (isRefreshing || errorMessage != null)) {
+                RequestStatus(isRefreshing, errorMessage, onRefresh)
             } else {
                 LazyColumn(
-                    modifier = Modifier.padding(padding),
-                    contentPadding = PaddingValues(bottom = 100.dp)
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
-                    groupedThoughts.forEach { (header, items) ->
-                        item {
+                    if (errorMessage != null) {
+                        item("error") {
+                            Text(errorMessage, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))
+                            TextButton(onClick = onRefresh) { Text("Coba lagi") }
+                        }
+                    }
+                    if (thoughts.isEmpty()) {
+                        item("empty") { EmptyState() }
+                    }
+                    grouped.forEach { (header, entries) ->
+                        item("header_$header") {
                             ExpandableDateHeader(
-                                title = header,
-                                count = items.size,
+                                title = header, count = entries.size,
                                 expanded = expandedHeader == header,
-                                onClick = {
-                                    expandedHeader =
-                                        if (expandedHeader == header)
-                                            null
-                                        else
-                                            header
-                                }
+                                onClick = { expandedHeader = if (expandedHeader == header) null else header }
                             )
                         }
                         if (expandedHeader == header) {
-                            items(items) { thought ->
-                                TimelineItem(
-                                    thought = thought,
-                                    onClick = {
-                                        onThoughtClick(thought)
-                                    }
-                                )
+                            items(entries, key = { "thought_${it.id}" }) { thought ->
+                                TimelineItem(thought = thought, onClick = { onThoughtClick(thought) })
                             }
+                        }
+                    }
+                    if (hasMore && thoughts.isNotEmpty()) {
+                        item("load_more") {
+                            OutlinedButton(
+                                enabled = !isRefreshing && !isLoadingMore,
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                onClick = onLoadMore
+                            ) { Text(if (isLoadingMore) "Memuat..." else "Muat catatan berikutnya") }
                         }
                     }
                 }
