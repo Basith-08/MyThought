@@ -9,7 +9,7 @@ Aplikasi jurnal pribadi untuk menulis dan melihat kembali pikiran harian, dibang
 - Login dengan akun Google.
 - Menulis catatan hingga 5.000 karakter, dengan draft otomatis per akun.
 - Dashboard statistik dan aktivitas tujuh hari.
-- Riwayat berdasarkan tanggal dengan pemuatan bertahap.
+- Riwayat berdasarkan tanggal dengan pemuatan bertahap, pencarian, dan filter tag.
 - Edit dan hapus catatan.
 - Dark mode dan kunci biometrik.
 

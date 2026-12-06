@@ -57,11 +57,12 @@ Konfigurasi ini **tidak perlu** di-commit ke Git. `app/build.gradle.kts` sekaran
 ## Migrasi dan pengujian regresi
 
 Jalankan migrasi yang belum diterapkan secara berurutan di Supabase SQL Editor.
-Proyek baru memerlukan ketiganya; migrasi yang sudah berhasil dijalankan tidak perlu diulang.
+Proyek baru memerlukan seluruh migrasi berikut; migrasi yang sudah berhasil dijalankan tidak perlu diulang.
 
 1. [Tabel thoughts dan RLS](../supabase/migrations/20261206000100_create_thoughts.sql)
 2. [Statistik dashboard](../supabase/migrations/20261207000100_dashboard_summary.sql)
 3. [Validasi isi catatan](../supabase/migrations/20261207000200_validate_thought_content.sql)
+4. [Pencarian dan tag](../supabase/migrations/20261207000300_search_and_tags.sql)
 
 Migrasi dashboard menghitung statistik seluruh catatan di server dengan hak pemanggil (RLS tetap berlaku),
 menggunakan zona waktu Asia/Jakarta. Riwayat dimuat 50 catatan per halaman.
@@ -97,6 +98,31 @@ isolasi draft lokal dapat dijalankan dengan perangkat/emulator terhubung:
 
 Test ini tidak menggantikan pemeriksaan integrasi login Google dan prompt biometrik sistem
 serta pergantian akun nyata di perangkat.
+
+## Pencarian dan Tag
+
+Jalankan migrasi pencarian dan tag sebelum memasang versi aplikasi yang mendukung fitur ini.
+Catatan lama tetap tersedia, dengan daftar tag kosong.
+
+- Tambahkan atau edit tag melalui kolom **Tag (opsional)** pada layar tulis/detail.
+- Pisahkan tag dengan koma, misalnya `pekerjaan, keluarga, ide baru`.
+- Maksimal lima tag per catatan, masing-masing 24 karakter. Tag diawali huruf/angka dan
+  dapat berisi huruf, angka, spasi, tanda hubung, atau garis bawah.
+- Aplikasi merapikan spasi, mengubah tag menjadi huruf kecil, dan menghapus duplikat.
+- Isi dan teks tag draft disimpan bersamaan di DataStore per akun.
+- Cari isi catatan melalui kolom **Cari isi catatan** di Riwayat. Pencarian tidak membedakan
+  huruf besar/kecil, mencakup seluruh catatan akun, dan menerima maksimal 200 karakter.
+  Karakter seperti `%` dan `_` diperlakukan sebagai teks biasa.
+- Gabungkan kata kunci dengan satu filter tag. Tombol **Reset filter** muncul ketika
+  pencarian tidak menghasilkan catatan.
+- Hasil dimuat 50 catatan per halaman; perubahan filter memulai kembali dari halaman pertama.
+
+Fungsi `search_thoughts` dan `get_thought_tags` memakai hak pemanggil dan RLS.
+Daftar tag hanya berasal dari catatan akun yang sedang login.
+Pencarian memakai substring literal pada konten per akun; belum memakai indeks full-text.
+
+CI menjalankan seluruh file `supabase/tests/*_regression.sql`, termasuk pengujian tag,
+pencarian lintas halaman, karakter literal, dan isolasi data antar-akun.
 
 ## Struktur Proyek
 
