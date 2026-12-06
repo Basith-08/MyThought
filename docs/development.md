@@ -63,6 +63,7 @@ Proyek baru memerlukan seluruh migrasi berikut; migrasi yang sudah berhasil dija
 2. [Statistik dashboard](../supabase/migrations/20261207000100_dashboard_summary.sql)
 3. [Validasi isi catatan](../supabase/migrations/20261207000200_validate_thought_content.sql)
 4. [Pencarian dan tag](../supabase/migrations/20261207000300_search_and_tags.sql)
+5. [Mood dan statistik mingguan](../supabase/migrations/20261207000400_mood_and_weekly_summary.sql)
 
 Migrasi dashboard menghitung statistik seluruh catatan di server dengan hak pemanggil (RLS tetap berlaku),
 menggunakan zona waktu Asia/Jakarta. Riwayat dimuat 50 catatan per halaman.
@@ -123,6 +124,27 @@ Pencarian memakai substring literal pada konten per akun; belum memakai indeks f
 
 CI menjalankan seluruh file `supabase/tests/*_regression.sql`, termasuk pengujian tag,
 pencarian lintas halaman, karakter literal, dan isolasi data antar-akun.
+
+## Mood dan Statistik Mingguan
+
+Jalankan migrasi mood di atas sebelum memasang APK yang mendukung fitur ini.
+Jika migrasi sebelumnya sudah diterapkan, cukup jalankan migrasi baru tersebut.
+
+- Pilih **Mood (opsional)** saat menulis atau mengedit: Sangat sedih, Sedih, Biasa,
+  Senang, atau Sangat senang. **Tanpa mood** menghapus mood yang sudah dipilih.
+- Catatan lama tetap tanpa mood. Mood draft disimpan bersama isi dan tag per akun.
+- Dashboard **Mood 7 Hari** menghitung hari ini dan enam hari sebelumnya dalam
+  zona waktu Asia/Jakarta, berdasarkan tanggal pembuatan catatan, bukan tanggal edit.
+- Setiap catatan dihitung sekali; beberapa catatan pada hari yang sama tetap dihitung
+  terpisah. Catatan tanpa mood ditampilkan terpisah dan tidak masuk distribusi.
+- Semua mood dengan jumlah tertinggi ditampilkan jika seri. Ringkasan harian tetap
+  menampilkan hari tanpa mood, dan periode kosong menampilkan ajakan menulis.
+- Mengedit atau menghapus catatan memperbarui statistik melalui invalidasi dashboard.
+
+Agregasi memakai fungsi dengan hak pemanggil dan RLS. CI turut menjalankan
+`mood_regression.sql` untuk batas tujuh hari WIB, nilai mood, catatan lama,
+dan isolasi akun. Unit/device test mencakup pemulihan mood draft, edit/hapus mood,
+pemulihan editor, ringkasan kosong, dan jumlah yang seri.
 
 ## Struktur Proyek
 
