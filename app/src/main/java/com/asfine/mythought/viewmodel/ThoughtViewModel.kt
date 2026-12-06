@@ -3,6 +3,7 @@ package com.asfine.mythought.viewmodel
 import androidx.compose.runtime.*
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.asfine.mythought.core.ThoughtContent
 import com.asfine.mythought.data.model.Thought
 import com.asfine.mythought.data.repository.ThoughtDataSource
 import com.asfine.mythought.data.repository.ThoughtRepository
@@ -71,7 +72,8 @@ class ThoughtViewModel(
     }
 
     fun saveThought(content: String, onSuccess: (() -> Unit)? = null) {
-        if (isSaving || content.isBlank()) return
+        if (isSaving) return
+        ThoughtContent.error(content)?.let { errorMessage = it; return }
         isSaving = true
         viewModelScope.launch {
             try {

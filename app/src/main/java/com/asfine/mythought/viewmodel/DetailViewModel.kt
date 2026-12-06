@@ -3,6 +3,7 @@ package com.asfine.mythought.viewmodel
 import androidx.compose.runtime.*
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.asfine.mythought.core.ThoughtContent
 import com.asfine.mythought.data.model.Thought
 import com.asfine.mythought.data.repository.ThoughtDataSource
 import com.asfine.mythought.data.repository.ThoughtRepository
@@ -66,10 +67,7 @@ class DetailViewModel(
 
     fun updateThought(id: String, content: String, onSuccess: () -> Unit) {
         if (isLoading || isSaving || isDeleting) return
-        if (content.isBlank() || content.length > 5000) {
-            errorMessage = "Isi catatan harus 1–5000 karakter dan tidak boleh kosong."
-            return
-        }
+        ThoughtContent.error(content)?.let { errorMessage = it; return }
         isSaving = true
         viewModelScope.launch {
             try {

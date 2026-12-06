@@ -1,5 +1,6 @@
 package com.asfine.mythought.data.repository
 
+import com.asfine.mythought.core.ThoughtContent
 import com.asfine.mythought.data.SupabaseProvider
 import com.asfine.mythought.data.model.DashboardSummary
 import com.asfine.mythought.data.model.Thought
@@ -13,6 +14,7 @@ class ThoughtRepository : ThoughtDataSource {
     override val changes = ThoughtChanges.changes
 
     override suspend fun saveThought(content: String) {
+        ThoughtContent.requireValid(content)
         val userId = client.auth.currentSessionOrNull()?.user?.id
             ?: error("Sesi login tidak ditemukan. Silakan login ulang.")
 
@@ -55,7 +57,7 @@ class ThoughtRepository : ThoughtDataSource {
         id: String,
         content: String
     ) {
-
+        ThoughtContent.requireValid(content)
         client
             .from("thoughts")
             .update(
