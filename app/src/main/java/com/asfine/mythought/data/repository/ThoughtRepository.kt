@@ -14,6 +14,7 @@ import java.util.Locale
 
 class ThoughtRepository : ThoughtDataSource {
     private val client = SupabaseProvider.client
+    override val changes = ThoughtChanges.changes
 
     override suspend fun saveThought(content: String) {
         val userId = client.auth.currentSessionOrNull()?.user?.id
@@ -27,6 +28,7 @@ class ThoughtRepository : ThoughtDataSource {
                     "user_id" to userId
                 )
             )
+        ThoughtChanges.notifyChanged()
     }
     override suspend fun getThoughts(): List<Thought> {
         return client
@@ -66,6 +68,7 @@ class ThoughtRepository : ThoughtDataSource {
                     eq("id", id)
                 }
             }
+        ThoughtChanges.notifyChanged()
     }
     override suspend fun deleteThought(
         id: String
@@ -77,6 +80,7 @@ class ThoughtRepository : ThoughtDataSource {
                     eq("id", id)
                 }
             }
+        ThoughtChanges.notifyChanged()
     }
     override suspend fun getDashboardSummary(): DashboardSummary {
         val thoughts = getThoughts()

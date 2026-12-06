@@ -4,6 +4,7 @@ import com.asfine.mythought.data.model.DashboardSummary
 import com.asfine.mythought.data.model.Thought
 
 interface ThoughtDataSource {
+    val changes: kotlinx.coroutines.flow.StateFlow<Long>
     suspend fun saveThought(content: String)
     suspend fun getThoughts(): List<Thought>
     suspend fun getThoughtById(id: String): Thought

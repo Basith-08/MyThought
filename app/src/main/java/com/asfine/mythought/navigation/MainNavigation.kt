@@ -98,7 +98,6 @@ fun MainNavigation(
     val dashboardVm: DashboardViewModel = viewModel()
     LaunchedEffect(Unit) {
         vm.loadThoughts()
-        dashboardVm.loadDashboard()
     }
 
     DisposableEffect(lifecycleOwner, isFingerprintEnabled) {
@@ -198,9 +197,13 @@ fun MainNavigation(
                 }
             }
             composable(Screen.Dashboard.route) {
-                dashboardVm.summary?.let { summary ->
+                val summary = dashboardVm.summary
+                if (summary == null) {
+                    RequestStatus(dashboardVm.isRefreshing, dashboardVm.errorMessage, dashboardVm::loadDashboard)
+                } else {
                     DashboardScreen(
                         summary = summary,
+                        errorMessage = dashboardVm.errorMessage,
                         isRefreshing = dashboardVm.isRefreshing,
                         onRefresh = {
                             dashboardVm.loadDashboard()

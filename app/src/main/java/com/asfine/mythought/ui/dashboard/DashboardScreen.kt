@@ -37,6 +37,7 @@ import com.asfine.mythought.ui.dashboard.components.WeeklyChartCard
 @Composable
 fun DashboardScreen(
     summary: DashboardSummary,
+    errorMessage: String?,
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
     onWrite: () -> Unit,
@@ -62,6 +63,9 @@ fun DashboardScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.padding(padding)
             ) {
+                if (errorMessage != null) {
+                    item { Text(errorMessage, color = MaterialTheme.colorScheme.error) }
+                }
                 item {
                     Row {
 

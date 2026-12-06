@@ -7,10 +7,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.asfine.mythought.data.model.Thought
 import com.asfine.mythought.data.repository.ThoughtRepository
+import com.asfine.mythought.data.repository.ThoughtDataSource
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
-class ThoughtViewModel : ViewModel() {
-    private val repository = ThoughtRepository()
+class ThoughtViewModel(
+    private val repository: ThoughtDataSource = ThoughtRepository()
+) : ViewModel() {
     var thoughts by mutableStateOf<List<Thought>>(emptyList())
         private set
     var isRefreshing by mutableStateOf(false)
@@ -21,6 +24,9 @@ class ThoughtViewModel : ViewModel() {
         private set
     init {
         loadThoughts()
+        viewModelScope.launch {
+            repository.changes.drop(1).collect { loadThoughts() }
+        }
     }
     fun loadThoughts() {
         viewModelScope.launch {
