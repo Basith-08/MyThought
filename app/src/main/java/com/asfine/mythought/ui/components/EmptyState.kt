@@ -13,7 +13,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextAlign
 
 @Composable
-fun EmptyState() {
+fun EmptyState(
+    title: String = "Belum ada catatan.",
+    message: String = "Mulailah menuangkan pikiranmu hari ini."
+) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -24,13 +27,13 @@ fun EmptyState() {
         )
         Spacer(Modifier.height(20.dp))
         Text(
-            "Belum ada catatan.",
+            title,
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            "Mulailah menuangkan pikiranmu hari ini.",
+            message,
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center
         )

@@ -4,12 +4,22 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.asfine.mythought.core.jakartaNow
 import com.asfine.mythought.core.toJakartaDateTimeOrNull
@@ -22,6 +32,15 @@ import java.util.Locale
 @Composable
 fun HistoryScreen(
     thoughts: List<Thought>,
+    searchQuery: String,
+    selectedTag: String?,
+    availableTags: List<String>,
+    isLoadingTags: Boolean,
+    tagsError: String?,
+    onSearchChange: (String) -> Unit,
+    onTagSelected: (String?) -> Unit,
+    onResetFilters: () -> Unit,
+    onRetryTags: () -> Unit,
     isRefreshing: Boolean,
     isLoadingMore: Boolean,
     hasMore: Boolean,
@@ -30,7 +49,10 @@ fun HistoryScreen(
     onRefresh: () -> Unit,
     onThoughtClick: (Thought) -> Unit
 ) {
-    var expandedHeader by rememberSaveable { mutableStateOf<String?>(null) }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val hasFilters = searchQuery.isNotBlank() || selectedTag != null
+    var expandedHeader by rememberSaveable(searchQuery, selectedTag) { mutableStateOf<String?>(null) }
+    var collapsedHeaders by rememberSaveable(searchQuery, selectedTag) { mutableStateOf(emptyList<String>()) }
     val today = jakartaNow().toLocalDate()
     val grouped = thoughts.groupBy { thought ->
         val date = thought.createdAt.toJakartaDateTimeOrNull()?.toLocalDate()
@@ -41,8 +63,56 @@ fun HistoryScreen(
             else -> date.format(DateTimeFormatter.ofPattern("dd MMMM yyyy", Locale.forLanguageTag("id-ID")))
         }
     }
+    val filterTags = (availableTags + listOfNotNull(selectedTag)).distinct().sorted()
     Scaffold(topBar = {
-        AppTopBar(title = "Riwayat", subtitle = "${thoughts.size} catatan dimuat")
+        Column {
+            AppTopBar(title = "Riwayat", subtitle = if (hasFilters) "${thoughts.size} hasil dimuat" else "${thoughts.size} catatan dimuat")
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = onSearchChange,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                label = { Text("Cari isi catatan") },
+                singleLine = true,
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { onSearchChange("") }) {
+                            Icon(Icons.Outlined.Close, contentDescription = "Hapus pencarian")
+                        }
+                    }
+                },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() })
+            )
+            if (filterTags.isNotEmpty()) {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(top = 8.dp)
+                ) {
+                    item("all_tags") {
+                        FilterChip(selected = selectedTag == null, onClick = { keyboard?.hide(); onTagSelected(null) },
+                            label = { Text("Semua tag") })
+                    }
+                    items(filterTags, key = { it }) { tag ->
+                        FilterChip(
+                            modifier = Modifier.semantics { contentDescription = "Filter tag $tag" },
+                            selected = selectedTag == tag,
+                            onClick = { keyboard?.hide(); onTagSelected(if (selectedTag == tag) null else tag) },
+                            label = { Text("#$tag") }
+                        )
+                    }
+                }
+            }
+            if (isLoadingTags && filterTags.isEmpty()) {
+                Text("Memuat tag...", modifier = Modifier.padding(horizontal = 16.dp),
+                    style = MaterialTheme.typography.bodySmall)
+            }
+            if (tagsError != null) {
+                TextButton(onClick = onRetryTags) { Text("$tagsError Coba lagi") }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
     }) { padding ->
         PullToRefreshBox(
             modifier = Modifier.padding(padding).fillMaxSize(),
@@ -69,19 +139,29 @@ fun HistoryScreen(
                                 modifier = Modifier.fillParentMaxSize().padding(24.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                EmptyState()
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    if (hasFilters) {
+                                        EmptyState("Tidak ada hasil.", "Coba kata kunci atau tag lain.")
+                                        Spacer(Modifier.height(16.dp))
+                                        OutlinedButton(onClick = { keyboard?.hide(); onResetFilters() }) { Text("Reset filter") }
+                                    } else EmptyState()
+                                }
                             }
                         }
                     }
                     grouped.forEach { (header, entries) ->
+                        val expanded = if (hasFilters) header !in collapsedHeaders else expandedHeader == header
                         item("header_$header") {
                             ExpandableDateHeader(
-                                title = header, count = entries.size,
-                                expanded = expandedHeader == header,
-                                onClick = { expandedHeader = if (expandedHeader == header) null else header }
+                                title = header, count = entries.size, expanded = expanded,
+                                onClick = {
+                                    if (hasFilters) {
+                                        collapsedHeaders = if (expanded) collapsedHeaders + header else collapsedHeaders - header
+                                    } else expandedHeader = if (expanded) null else header
+                                }
                             )
                         }
-                        if (expandedHeader == header) {
+                        if (expanded) {
                             items(entries, key = { "thought_${it.id}" }) { thought ->
                                 TimelineItem(thought = thought, onClick = { onThoughtClick(thought) })
                             }

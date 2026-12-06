@@ -81,6 +81,10 @@ fun TimelineItem(
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis
             )
+            if (thought.tags.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                ThoughtTagList(thought.tags)
+            }
             Spacer(modifier = Modifier.height(18.dp))
             HorizontalDivider()
             Spacer(modifier = Modifier.height(18.dp))

@@ -241,6 +241,15 @@ fun MainNavigation(
             composable(Screen.History.route) {
                 HistoryScreen(
                     thoughts = vm.thoughts,
+                    searchQuery = vm.searchQuery,
+                    selectedTag = vm.selectedTag,
+                    availableTags = vm.availableTags,
+                    isLoadingTags = vm.isLoadingTags,
+                    tagsError = vm.tagsError,
+                    onSearchChange = vm::updateSearchQuery,
+                    onTagSelected = vm::selectTag,
+                    onResetFilters = vm::resetFilters,
+                    onRetryTags = vm::loadTags,
                     isRefreshing = vm.isRefreshing,
                     isLoadingMore = vm.isLoadingMore,
                     hasMore = vm.hasMore,
@@ -248,6 +257,7 @@ fun MainNavigation(
                     onLoadMore = vm::loadMore,
                     onRefresh = {
                         vm.loadThoughts()
+                        vm.loadTags()
                     },
                     onThoughtClick = { thought ->
                         navController.navigate(
