@@ -9,10 +9,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
-class AuthRepository {
+class AuthRepository : AuthDataSource {
     private val client = SupabaseProvider.client
 
-    suspend fun signInWithGoogle(
+    override suspend fun signInWithGoogle(
         idToken: String
     ) {
         client.auth.signInWith(IDToken) {
@@ -20,21 +20,21 @@ class AuthRepository {
             provider = Google
         }
     }
-    suspend fun isLoggedIn(): Boolean {
+    override suspend fun isLoggedIn(): Boolean {
         client.auth.awaitInitialization()
         return client.auth.currentSessionOrNull() != null
     }
-    suspend fun logout() {
+    override suspend fun logout() {
         client.auth.signOut()
     }
 
-    fun currentUserId(): String? = client.auth.currentSessionOrNull()?.user?.id
+    override fun currentUserId(): String? = client.auth.currentSessionOrNull()?.user?.id
 
     fun hasSession(): Boolean {
         return client.auth.currentSessionOrNull() != null
     }
 
-    fun getCurrentUserProfile(): UserProfile? {
+    override fun getCurrentUserProfile(): UserProfile? {
         val user = client.auth.currentSessionOrNull()?.user ?: return null
         val metadata = user.userMetadata as? JsonObject
 

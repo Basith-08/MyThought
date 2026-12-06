@@ -24,7 +24,7 @@ fun AppNavigation(
         }
         AuthState.LoggedOut -> {
             LoginScreen(
-                isSigningIn = authVm.isSigningIn,
+                isSigningIn = authVm.isSigningIn || authVm.isLoggingOut,
                 authError = authVm.authError,
                 onGoogleLogin = { idToken ->
                     authVm.signIn(idToken)

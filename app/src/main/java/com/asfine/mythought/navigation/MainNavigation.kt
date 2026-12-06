@@ -267,6 +267,8 @@ fun MainNavigation(
                     onFingerprintToggle = onFingerprintToggle,
                     isDarkModeEnabled = isDarkModeEnabled,
                     onDarkModeToggle = onDarkModeToggle,
+                    isLoggingOut = authVm.isLoggingOut,
+                    authError = authVm.authError,
                     onLogout = { authVm.logout(context) }
                 )
             }

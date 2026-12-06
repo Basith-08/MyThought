@@ -44,6 +44,8 @@ fun ProfileScreen(
     onFingerprintToggle: (Boolean) -> Unit,
     isDarkModeEnabled: Boolean,
     onDarkModeToggle: (Boolean) -> Unit,
+    isLoggingOut: Boolean,
+    authError: String?,
     onLogout: () -> Unit
 ) {
     val context = LocalContext.current
@@ -160,11 +162,15 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
+            if (authError != null) {
+                androidx.compose.material3.Text(authError, color = MaterialTheme.colorScheme.error)
+            }
             Button(
+                enabled = !isLoggingOut,
                 onClick = onLogout,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                androidx.compose.material3.Text("Logout")
+                androidx.compose.material3.Text(if (isLoggingOut) "Keluar..." else "Logout")
             }
         }
     }
