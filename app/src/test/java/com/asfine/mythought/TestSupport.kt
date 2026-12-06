@@ -32,8 +32,8 @@ abstract class ViewModelTest {
     @After fun clearViewModels() { store.clear() }
 }
 
-fun note(id: String, content: String = "Catatan $id") =
-    Thought(id, content, "2026-12-07T01:00:00Z")
+fun note(id: String, content: String = "Catatan $id", tags: List<String> = emptyList()) =
+    Thought(id, content, "2026-12-07T01:00:00Z", tags)
 
 fun summary(total: Int) = DashboardSummary(total, total, 1, total * 2, emptyList(), emptyList())
 
@@ -41,6 +41,7 @@ class FakeThoughtRepository : ThoughtDataSource {
     override val changes = MutableStateFlow(0L)
     val notes = mutableListOf<Thought>()
     val offsets = mutableListOf<Int>()
+    val filters = mutableListOf<Pair<String, String?>>()
     var saveCalls = 0
     var updateCalls = 0
     var deleteCalls = 0
@@ -50,10 +51,17 @@ class FakeThoughtRepository : ThoughtDataSource {
     var gate: CompletableDeferred<Unit>? = null
     var customRead: (suspend (Int, Int) -> List<Thought>)? = null
 
-    override suspend fun getThoughts(offset: Int, pageSize: Int): List<Thought> {
+    override suspend fun getThoughts(offset: Int, pageSize: Int, query: String, tag: String?): List<Thought> {
         offsets += offset
+        filters += query to tag
         if (failRead) error("offline")
-        return customRead?.invoke(offset, pageSize) ?: notes.drop(offset).take(pageSize)
+        return customRead?.invoke(offset, pageSize) ?: notes.filter {
+            it.content.contains(query.trim(), ignoreCase = true) && (tag == null || tag in it.tags)
+        }.drop(offset).take(pageSize)
+    }
+    override suspend fun getTags(): List<String> {
+        if (failRead) error("offline")
+        return notes.flatMap { it.tags }.distinct().sorted()
     }
     override suspend fun getThoughtById(id: String): Thought {
         if (failRead) error("offline")
@@ -63,20 +71,20 @@ class FakeThoughtRepository : ThoughtDataSource {
         if (failSummary) error("offline")
         return summary(notes.size)
     }
-    override suspend fun saveThought(content: String) {
+    override suspend fun saveThought(content: String, tags: List<String>) {
         saveCalls++
         gate?.await()
         if (failWrite) error("offline")
-        notes.add(0, note("new-$saveCalls", content))
+        notes.add(0, note("new-$saveCalls", content, tags))
         changes.value++
     }
-    override suspend fun updateThought(id: String, content: String) {
+    override suspend fun updateThought(id: String, content: String, tags: List<String>) {
         updateCalls++
         gate?.await()
         if (failWrite) error("offline")
         val index = notes.indexOfFirst { it.id == id }
         check(index >= 0)
-        notes[index] = notes[index].copy(content = content)
+        notes[index] = notes[index].copy(content = content, tags = tags)
         changes.value++
     }
     override suspend fun deleteThought(id: String) {

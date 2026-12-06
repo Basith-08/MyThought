@@ -8,5 +8,6 @@ data class Thought(
     val id: String,
     val content: String,
     @SerialName("created_at")
-    val createdAt: String
+    val createdAt: String,
+    val tags: List<String> = emptyList()
 )
