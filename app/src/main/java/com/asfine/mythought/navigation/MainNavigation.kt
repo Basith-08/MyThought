@@ -96,9 +96,6 @@ fun MainNavigation(
     })
     val vm: ThoughtViewModel = viewModel()
     val dashboardVm: DashboardViewModel = viewModel()
-    LaunchedEffect(Unit) {
-        vm.loadThoughts()
-    }
 
     DisposableEffect(lifecycleOwner, isFingerprintEnabled) {
         val observer = LifecycleEventObserver { _, event ->
@@ -240,9 +237,6 @@ fun MainNavigation(
                 )
             }
             composable(Screen.History.route) {
-                LaunchedEffect(navController.currentBackStackEntry) {
-                    vm.loadThoughts()
-                }
                 HistoryScreen(
                     thoughts = vm.thoughts,
                     isRefreshing = vm.isRefreshing,

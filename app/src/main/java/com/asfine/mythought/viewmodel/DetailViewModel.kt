@@ -24,21 +24,24 @@ class DetailViewModel(
     var isDeleting by mutableStateOf(false)
         private set
     private var loadJob: Job? = null
+    private var generation = 0
 
     fun load(id: String) {
         if (isSaving || isDeleting) return
+        val current = ++generation
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             isLoading = true
             try {
                 errorMessage = null
-                thought = repository.getThoughtById(id)
+                val result = repository.getThoughtById(id)
+                if (current == generation) thought = result
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                errorMessage = "Catatan gagal dimuat. Periksa koneksi lalu coba lagi."
+                if (current == generation) errorMessage = "Catatan gagal dimuat. Periksa koneksi lalu coba lagi."
             } finally {
-                isLoading = false
+                if (current == generation) isLoading = false
             }
         }
     }

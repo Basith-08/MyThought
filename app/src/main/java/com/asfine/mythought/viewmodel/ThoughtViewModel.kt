@@ -1,14 +1,13 @@
 package com.asfine.mythought.viewmodel
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.asfine.mythought.data.model.Thought
-import com.asfine.mythought.data.repository.ThoughtRepository
 import com.asfine.mythought.data.repository.ThoughtDataSource
-import kotlinx.coroutines.flow.drop
+import com.asfine.mythought.data.repository.ThoughtRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class ThoughtViewModel(
@@ -22,48 +21,51 @@ class ThoughtViewModel(
         private set
     var errorMessage by mutableStateOf<String?>(null)
         private set
+    private var request: Job? = null
+    private var generation = 0
+
     init {
-        loadThoughts()
         viewModelScope.launch {
-            repository.changes.drop(1).collect { loadThoughts() }
+            repository.changes.collect { loadThoughts() }
         }
     }
+
     fun loadThoughts() {
-        viewModelScope.launch {
+        val current = ++generation
+        request?.cancel()
+        request = viewModelScope.launch {
             isRefreshing = true
             try {
                 errorMessage = null
-                thoughts = repository.getThoughts()
-            } catch (e: Exception) {
-                errorMessage = e.message
+                val result = repository.getThoughts()
+                if (current == generation) thoughts = result
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (current == generation) errorMessage = "Riwayat gagal dimuat. Silakan coba lagi."
             } finally {
-                isRefreshing = false
+                if (current == generation) isRefreshing = false
             }
         }
     }
-    fun saveThought(
-        content: String,
-        onSuccess: (() -> Unit)? = null
-    ) {
-        if (content.isBlank()) return
 
+    fun saveThought(content: String, onSuccess: (() -> Unit)? = null) {
+        if (isSaving || content.isBlank()) return
+        isSaving = true
         viewModelScope.launch {
-            isSaving = true
             try {
                 errorMessage = null
                 repository.saveThought(content)
-                loadThoughts()
-
                 onSuccess?.invoke()
-
-            } catch (e: Exception) {
-                errorMessage = e.message
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                errorMessage = "Catatan belum tersimpan. Periksa koneksi lalu coba lagi."
             } finally {
                 isSaving = false
             }
         }
     }
-    fun clearError() {
-        errorMessage = null
-    }
+
+    fun clearError() { errorMessage = null }
 }

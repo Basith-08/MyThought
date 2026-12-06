@@ -20,6 +20,7 @@ class DashboardViewModel(
     var errorMessage by mutableStateOf<String?>(null)
         private set
     private var request: Job? = null
+    private var generation = 0
 
     init {
         viewModelScope.launch {
@@ -28,19 +29,21 @@ class DashboardViewModel(
     }
 
     fun loadDashboard() {
+        val current = ++generation
         request?.cancel()
         request = viewModelScope.launch {
             isRefreshing = true
             try {
                 errorMessage = null
-                summary = repository.getDashboardSummary()
+                val result = repository.getDashboardSummary()
+                if (current == generation) summary = result
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 // Retain the last successful summary; an error is not an empty account.
-                errorMessage = "Dashboard gagal diperbarui. Tarik layar untuk mencoba lagi."
+                if (current == generation) errorMessage = "Dashboard gagal diperbarui. Tarik layar untuk mencoba lagi."
             } finally {
-                isRefreshing = false
+                if (current == generation) isRefreshing = false
             }
         }
     }
