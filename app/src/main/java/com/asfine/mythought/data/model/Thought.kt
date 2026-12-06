@@ -9,5 +9,6 @@ data class Thought(
     val content: String,
     @SerialName("created_at")
     val createdAt: String,
-    val tags: List<String> = emptyList()
+    val tags: List<String> = emptyList(),
+    val mood: Mood? = null
 )

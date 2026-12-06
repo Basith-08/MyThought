@@ -7,5 +7,6 @@ data class DashboardSummary(
     val activeDays: Int,
     val totalWords: Int,
     val weeklyActivity: List<WeeklyActivity>,
-    val recentThoughts: List<Thought>
+    val recentThoughts: List<Thought>,
+    val moodSummary: MoodSummary = MoodSummary()
 )

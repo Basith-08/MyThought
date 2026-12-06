@@ -32,8 +32,8 @@ abstract class ViewModelTest {
     @After fun clearViewModels() { store.clear() }
 }
 
-fun note(id: String, content: String = "Catatan $id", tags: List<String> = emptyList()) =
-    Thought(id, content, "2026-12-07T01:00:00Z", tags)
+fun note(id: String, content: String = "Catatan $id", tags: List<String> = emptyList(), mood: Mood? = null) =
+    Thought(id, content, "2026-12-07T01:00:00Z", tags, mood)
 
 fun summary(total: Int) = DashboardSummary(total, total, 1, total * 2, emptyList(), emptyList())
 
@@ -71,20 +71,20 @@ class FakeThoughtRepository : ThoughtDataSource {
         if (failSummary) error("offline")
         return summary(notes.size)
     }
-    override suspend fun saveThought(content: String, tags: List<String>) {
+    override suspend fun saveThought(content: String, tags: List<String>, mood: Mood?) {
         saveCalls++
         gate?.await()
         if (failWrite) error("offline")
-        notes.add(0, note("new-$saveCalls", content, tags))
+        notes.add(0, note("new-$saveCalls", content, tags, mood))
         changes.value++
     }
-    override suspend fun updateThought(id: String, content: String, tags: List<String>) {
+    override suspend fun updateThought(id: String, content: String, tags: List<String>, mood: Mood?) {
         updateCalls++
         gate?.await()
         if (failWrite) error("offline")
         val index = notes.indexOfFirst { it.id == id }
         check(index >= 0)
-        notes[index] = notes[index].copy(content = content, tags = tags)
+        notes[index] = notes[index].copy(content = content, tags = tags, mood = mood)
         changes.value++
     }
     override suspend fun deleteThought(id: String) {

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.asfine.mythought.core.ThoughtContent
 import com.asfine.mythought.core.ThoughtTags
 import com.asfine.mythought.data.model.Thought
+import com.asfine.mythought.data.model.Mood
 import com.asfine.mythought.data.repository.ThoughtDataSource
 import com.asfine.mythought.data.repository.ThoughtRepository
 import kotlinx.coroutines.CancellationException
@@ -140,7 +141,7 @@ class ThoughtViewModel(
         }
     }
 
-    fun saveThought(content: String, tags: List<String> = emptyList(), onSuccess: (() -> Unit)? = null) {
+    fun saveThought(content: String, tags: List<String> = emptyList(), mood: Mood? = null, onSuccess: (() -> Unit)? = null) {
         if (isSaving) return
         ThoughtContent.error(content)?.let { errorMessage = it; return }
         ThoughtTags.error(tags)?.let { errorMessage = it; return }
@@ -148,7 +149,7 @@ class ThoughtViewModel(
         viewModelScope.launch {
             try {
                 errorMessage = null
-                repository.saveThought(content, ThoughtTags.normalize(tags))
+                repository.saveThought(content, ThoughtTags.normalize(tags), mood)
                 onSuccess?.invoke()
             } catch (e: CancellationException) {
                 throw e

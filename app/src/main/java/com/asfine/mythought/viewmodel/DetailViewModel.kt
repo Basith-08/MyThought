@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.asfine.mythought.core.ThoughtContent
 import com.asfine.mythought.core.ThoughtTags
 import com.asfine.mythought.data.model.Thought
+import com.asfine.mythought.data.model.Mood
 import com.asfine.mythought.data.repository.ThoughtDataSource
 import com.asfine.mythought.data.repository.ThoughtRepository
 import kotlinx.coroutines.CancellationException
@@ -66,7 +67,7 @@ class DetailViewModel(
         }
     }
 
-    fun updateThought(id: String, content: String, tags: List<String> = thought?.tags.orEmpty(), onSuccess: () -> Unit) {
+    fun updateThought(id: String, content: String, tags: List<String> = thought?.tags.orEmpty(), mood: Mood? = thought?.mood, onSuccess: () -> Unit) {
         if (isLoading || isSaving || isDeleting) return
         ThoughtContent.error(content)?.let { errorMessage = it; return }
         ThoughtTags.error(tags)?.let { errorMessage = it; return }
@@ -75,8 +76,8 @@ class DetailViewModel(
         viewModelScope.launch {
             try {
                 errorMessage = null
-                repository.updateThought(id, content, normalizedTags)
-                thought = thought?.copy(content = content, tags = normalizedTags)
+                repository.updateThought(id, content, normalizedTags, mood)
+                thought = thought?.copy(content = content, tags = normalizedTags, mood = mood)
                 onSuccess()
             } catch (e: CancellationException) {
                 throw e

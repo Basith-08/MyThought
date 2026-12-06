@@ -5,6 +5,7 @@ import com.asfine.mythought.core.ThoughtTags
 import com.asfine.mythought.data.SupabaseProvider
 import com.asfine.mythought.data.model.DashboardSummary
 import com.asfine.mythought.data.model.Thought
+import com.asfine.mythought.data.model.Mood
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
@@ -17,19 +18,20 @@ import kotlinx.serialization.json.put
 private data class NewThought(
     val content: String,
     @SerialName("user_id") val userId: String,
-    val tags: List<String>
+    val tags: List<String>,
+    val mood: Mood?
 )
 
 class ThoughtRepository : ThoughtDataSource {
     private val client = SupabaseProvider.client
     override val changes = ThoughtChanges.changes
 
-    override suspend fun saveThought(content: String, tags: List<String>) {
+    override suspend fun saveThought(content: String, tags: List<String>, mood: Mood?) {
         ThoughtContent.requireValid(content)
         val normalized = ThoughtTags.requireValid(tags)
         val userId = client.auth.currentSessionOrNull()?.user?.id
             ?: error("Sesi login tidak ditemukan. Silakan login ulang.")
-        client.from("thoughts").insert(NewThought(content, userId, normalized))
+        client.from("thoughts").insert(NewThought(content, userId, normalized, mood))
         ThoughtChanges.notifyChanged()
     }
 
@@ -54,12 +56,13 @@ class ThoughtRepository : ThoughtDataSource {
     override suspend fun getThoughtById(id: String): Thought =
         client.from("thoughts").select { filter { eq("id", id) } }.decodeSingle()
 
-    override suspend fun updateThought(id: String, content: String, tags: List<String>) {
+    override suspend fun updateThought(id: String, content: String, tags: List<String>, mood: Mood?) {
         ThoughtContent.requireValid(content)
         val normalized = ThoughtTags.requireValid(tags)
         client.from("thoughts").update({
             set("content", content)
             set("tags", normalized)
+            set("mood", mood?.code)
         }) { filter { eq("id", id) } }
         ThoughtChanges.notifyChanged()
     }
