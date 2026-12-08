@@ -62,7 +62,10 @@ begin
     if affected <> 1 then raise exception 'Own update should succeed'; end if;
     delete from public.thoughts where content = 'diubah';
     get diagnostics affected = row_count;
-    if affected <> 1 then raise exception 'Own delete should succeed'; end if;
+    -- Soft deletion deliberately returns zero physically deleted rows.
+    if exists(select 1 from public.thoughts where content = 'diubah') then
+        raise exception 'Own deletion must hide the note';
+    end if;
 end;
 $$;
 
