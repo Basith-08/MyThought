@@ -25,6 +25,8 @@ for each row execute function public.thought_revision();
 create function public.thought_soft_delete() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
+    -- Auth account removal must still cascade; regular journal deletes keep tombstones.
+    if not exists(select 1 from auth.users where id = old.user_id) then return old; end if;
     update public.thoughts set deleted_at = now() where id = old.id;
     return null;
 end;

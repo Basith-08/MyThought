@@ -55,6 +55,11 @@ begin
     if has_function_privilege('anon','public.pull_thoughts(uuid,uuid)','execute') then
         raise exception 'Anonymous sync exposed';
     end if;
+    delete from auth.users where id='11111111-1111-1111-1111-111111111111';
+    if exists(select 1 from public.thoughts where user_id='11111111-1111-1111-1111-111111111111')
+        or exists(select 1 from public.thought_sync_receipts where user_id='11111111-1111-1111-1111-111111111111') then
+        raise exception 'Account removal must cascade through notes and receipts';
+    end if;
 end;
 $$;
 rollback;
