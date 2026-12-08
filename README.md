@@ -7,13 +7,14 @@ Aplikasi jurnal pribadi untuk menulis dan melihat kembali pikiran harian, dibang
 ## Fitur
 
 - Login dengan akun Google.
-- Menulis catatan hingga 5.000 karakter, dengan draft otomatis per akun.
+- Menulis hingga 5.000 karakter dengan autosave lokal dan sinkronisasi otomatis per akun.
 - Mood opsional pada catatan, dengan statistik mood dan aktivitas tujuh hari.
 - Riwayat berdasarkan tanggal dengan pemuatan bertahap, pencarian, dan filter tag.
-- Edit dan hapus catatan.
+- Baca, edit, dan hapus catatan offline; refleksi mingguan dari data perangkat.
+- Pertanyaan pembuka opsional dan pengingat personal yang bisa diatur.
 - Dark mode dan kunci biometrik.
 
-Memerlukan **Android 8.0 atau lebih baru**. Draft disimpan di perangkat; catatan yang berhasil disimpan tersimpan di Supabase.
+Memerlukan **Android 8.0 atau lebih baru**. Catatan tersimpan di perangkat terlebih dahulu; status sinkronisasi menunjukkan apakah Supabase sudah mengonfirmasi penyimpanan.
 
 ## Mulai Mengembangkan
 

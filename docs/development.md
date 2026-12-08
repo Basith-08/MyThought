@@ -64,15 +64,18 @@ Proyek baru memerlukan seluruh migrasi berikut; migrasi yang sudah berhasil dija
 3. [Validasi isi catatan](../supabase/migrations/20261207000200_validate_thought_content.sql)
 4. [Pencarian dan tag](../supabase/migrations/20261207000300_search_and_tags.sql)
 5. [Mood dan statistik mingguan](../supabase/migrations/20261207000400_mood_and_weekly_summary.sql)
+6. [Penyimpanan offline dan protokol sinkronisasi](../supabase/migrations/20261209000100_offline_sync.sql)
 
-Migrasi dashboard menghitung statistik seluruh catatan di server dengan hak pemanggil (RLS tetap berlaku),
-menggunakan zona waktu Asia/Jakarta. Riwayat dimuat 50 catatan per halaman.
+Fungsi dashboard server untuk klien lama tetap menghitung statistik dengan RLS dan zona Asia/Jakarta.
+Versi offline membaca daftar serta statistik dari SQLite lokal; riwayat ditampilkan 50 catatan per halaman.
 Migrasi validasi membatasi isi baru/hasil edit menjadi teks tidak kosong maksimal 5000 karakter.
 Catatan lama yang tidak valid tidak dihapus; constraint divalidasi penuh jika seluruh data lama valid.
 
-Draft tulisan disimpan otomatis di DataStore lokal per akun, dan dibersihkan setelah penyimpanan
-server berhasil. Draft tidak disinkronkan ke perangkat lain. Edit yang belum dikirim dipulihkan
-melalui saved instance state. Menghapus data aplikasi juga menghapus draft lokal.
+Catatan, buffer editor, dan antrean sinkronisasi disimpan di SQLite per akun.
+Draft DataStore lama dipindahkan ketika editor baru pertama dibuka, sebelum data lama dibersihkan.
+Buffer editor tetap ada setelah proses mati. Tombol Selesai menutup sesi menulis setelah commit lokal,
+tanpa menunggu jaringan. Menghapus data aplikasi menghapus catatan lokal yang belum tersinkron.
+Lihat [perilaku offline dan panduan uji](offline-and-reflection.md).
 State catatan dalam ViewModel dibatasi ke satu sesi dan dibersihkan saat logout.
 Jika biometrik tidak tersedia, layar tetap terkunci dan menyediakan percobaan ulang.
 
@@ -110,9 +113,9 @@ Catatan lama tetap tersedia, dengan daftar tag kosong.
 - Maksimal lima tag per catatan, masing-masing 24 karakter. Tag diawali huruf/angka dan
   dapat berisi huruf, angka, spasi, tanda hubung, atau garis bawah.
 - Aplikasi merapikan spasi, mengubah tag menjadi huruf kecil, dan menghapus duplikat.
-- Isi dan teks tag draft disimpan bersamaan di DataStore per akun.
+- Isi, teks tag, dan mood buffer editor disimpan bersamaan di SQLite per akun.
 - Cari isi catatan melalui kolom **Cari isi catatan** di Riwayat. Pencarian tidak membedakan
-  huruf besar/kecil, mencakup seluruh catatan akun, dan menerima maksimal 200 karakter.
+  huruf besar/kecil, mencakup catatan akun yang sudah tersedia lokal, dan menerima maksimal 200 karakter.
   Karakter seperti `%` dan `_` diperlakukan sebagai teks biasa.
 - Gabungkan kata kunci dengan satu filter tag. Tombol **Reset filter** muncul ketika
   pencarian tidak menghasilkan catatan.
@@ -120,7 +123,7 @@ Catatan lama tetap tersedia, dengan daftar tag kosong.
 
 Fungsi `search_thoughts` dan `get_thought_tags` memakai hak pemanggil dan RLS.
 Daftar tag hanya berasal dari catatan akun yang sedang login.
-Pencarian memakai substring literal pada konten per akun; belum memakai indeks full-text.
+Klien offline memakai substring literal pada catatan SQLite per akun. Fungsi RPC tetap tersedia untuk klien lama.
 
 CI menjalankan seluruh file `supabase/tests/*_regression.sql`, termasuk pengujian tag,
 pencarian lintas halaman, karakter literal, dan isolasi data antar-akun.
@@ -134,14 +137,14 @@ Jika migrasi sebelumnya sudah diterapkan, cukup jalankan migrasi baru tersebut.
   Senang, atau Sangat senang. **Tanpa mood** menghapus mood yang sudah dipilih.
 - Catatan lama tetap tanpa mood. Mood draft disimpan bersama isi dan tag per akun.
 - Dashboard **Mood 7 Hari** menghitung hari ini dan enam hari sebelumnya dalam
-  zona waktu Asia/Jakarta, berdasarkan tanggal pembuatan catatan, bukan tanggal edit.
+  zona waktu perangkat, berdasarkan tanggal pembuatan catatan, bukan tanggal edit.
 - Setiap catatan dihitung sekali; beberapa catatan pada hari yang sama tetap dihitung
   terpisah. Catatan tanpa mood ditampilkan terpisah dan tidak masuk distribusi.
 - Semua mood dengan jumlah tertinggi ditampilkan jika seri. Ringkasan harian tetap
   menampilkan hari tanpa mood, dan periode kosong menampilkan ajakan menulis.
 - Mengedit atau menghapus catatan memperbarui statistik melalui invalidasi dashboard.
 
-Agregasi memakai fungsi dengan hak pemanggil dan RLS. CI turut menjalankan
+Versi offline menghitung agregasi lokal. Fungsi server tetap memakai hak pemanggil dan RLS. CI turut menjalankan
 `mood_regression.sql` untuk batas tujuh hari WIB, nilai mood, catatan lama,
 dan isolasi akun. Unit/device test mencakup pemulihan mood draft, edit/hapus mood,
 pemulihan editor, ringkasan kosong, dan jumlah yang seri.
