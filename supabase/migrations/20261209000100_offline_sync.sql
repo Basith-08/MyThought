@@ -42,7 +42,7 @@ create function public.sync_thought(
 ) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare r public.thoughts; answer jsonb;
 begin
-    if auth.uid() is null or auth.uid() <> p_owner then
+    if auth.uid() is null or auth.uid() is distinct from p_owner then
         raise exception 'Session mismatch' using errcode = '42501';
     end if;
     perform pg_advisory_xact_lock(hashtextextended(p_owner::text, 0));
@@ -77,7 +77,7 @@ $$;
 create function public.pull_thoughts(p_owner uuid, p_after uuid default null)
 returns setof public.thoughts language plpgsql stable security definer set search_path = '' as $$
 begin
-    if auth.uid() is null or auth.uid() <> p_owner then
+    if auth.uid() is null or auth.uid() is distinct from p_owner then
         raise exception 'Session mismatch' using errcode = '42501';
     end if;
     return query select * from public.thoughts where user_id = p_owner

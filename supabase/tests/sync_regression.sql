@@ -29,6 +29,14 @@ begin
         raise exception 'Sync must receive tombstone';
     end if;
     begin
+        perform public.sync_thought(null,gen_random_uuid(),v_note_id,3,false,'null owner','{}',null,now());
+        raise exception 'Null owner accepted';
+    exception when insufficient_privilege then null; end;
+    begin
+        perform public.pull_thoughts(null);
+        raise exception 'Null reader accepted';
+    exception when insufficient_privilege then null; end;
+    begin
         perform public.pull_thoughts(b);
         raise exception 'Wrong account accepted';
     exception when insufficient_privilege then null; end;
