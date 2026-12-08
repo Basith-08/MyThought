@@ -1,0 +1,55 @@
+<resources>
+    <string name="save_pending">Menyimpan…</string>
+    <string name="saved_device">Tersimpan di perangkat</string>
+    <string name="sync_pending">Menunggu sinkronisasi</string>
+    <string name="sync_active">Menyinkronkan…</string>
+    <string name="sync_done">Tersinkron</string>
+    <string name="sync_failed">Catatan aman di perangkat. Sinkronisasi akan dicoba lagi.</string>
+    <string name="save_failed">Penyimpanan perangkat belum berhasil. Tulisan tetap di editor; coba lagi sebelum keluar.</string>
+    <string name="retry_local">Coba simpan lagi</string>
+    <string name="editor_title">Tulis pikiranmu</string>
+    <string name="editor_content">Isi catatan</string>
+    <string name="editor_hint">Kamu bisa mulai dari mana saja.</string>
+    <string name="editor_done">Selesai</string>
+    <string name="editor_leave">Kembali</string>
+    <string name="editor_count">%1$d / 5000 karakter</string>
+    <string name="editor_validation">Isi catatan perlu berisi teks. Periksa juga batas tag sebelum selesai.</string>
+    <string name="opening_prompt">Pertanyaan pembuka</string>
+    <string name="opening_prompt_description">Bantuan opsional ketika catatan baru masih kosong.</string>
+    <string name="dismiss_prompt">Tutup pertanyaan</string>
+    <string name="disable_prompts">Nonaktifkan pertanyaan</string>
+    <string-array name="opening_questions">
+        <item>Apa yang paling memenuhi pikiranmu hari ini?</item>
+        <item>Hal kecil apa yang ingin kamu ingat dari hari ini?</item>
+        <item>Apa yang ingin kamu ceritakan pada dirimu hari ini?</item>
+    </string-array>
+    <string name="conflict_copy">Salinan konflik — kedua versi dipertahankan</string>
+    <string name="reminder_title">Waktu sejenak untuk dirimu</string>
+    <string name="reminder_body">Kalau kamu ingin, tuliskan apa yang sedang kamu pikirkan.</string>
+    <string name="reminder_setting">Pengingat personal</string>
+    <string name="reminder_approximate">Pengiriman mengikuti waktu lokal dan dapat tertunda oleh sistem.</string>
+    <string name="reminder_time">Waktu: %1$s</string>
+    <string name="reminder_daily">Setiap hari</string>
+    <string name="reminder_custom">Hari pilihan</string>
+    <string name="reminder_next">Berikutnya sekitar %1$s</string>
+    <string name="reminder_off">Pengingat nonaktif</string>
+    <string name="reminder_blocked">Pengingat aktif, tetapi notifikasi belum diizinkan. Kamu tetap bisa menulis kapan saja.</string>
+    <string name="notification_settings">Pengaturan notifikasi</string>
+    <string name="reminder_save_error">Jadwal belum tersimpan. Coba lagi.</string>
+    <string name="choose_time">Pilih waktu</string>
+    <string name="confirm">Simpan</string>
+    <string name="cancel">Batal</string>
+    <string name="reflection_title">Refleksi mingguan</string>
+    <string name="reflection_range">Senin–Minggu • %1$s – %2$s</string>
+    <string name="reflection_zone">Zona waktu: %1$s</string>
+    <string name="reflection_previous">Minggu sebelumnya</string>
+    <string name="reflection_current">Minggu ini</string>
+    <string name="reflection_totals">%1$d catatan • %2$d hari menulis</string>
+    <string name="reflection_empty">Belum ada catatan minggu ini. Kamu bisa mulai kapan saja.</string>
+    <string name="reflection_question">Dari minggu ini, hal apa yang ingin kamu bawa ke minggu depan?</string>
+    <string name="reflection_selected">Catatan untuk dibaca kembali</string>
+    <string name="reflection_unrated">%1$d catatan tanpa mood</string>
+    <string name="reflection_mood_count">%1$s: %2$d catatan</string>
+    <string name="reflection_error">Data perangkat belum bisa dimuat. Coba lagi.</string>
+    <string name="weekly_local_description">Hari ini dan 6 hari sebelumnya, berdasarkan tanggal catatan dalam zona waktu perangkat.</string>
+</resources>

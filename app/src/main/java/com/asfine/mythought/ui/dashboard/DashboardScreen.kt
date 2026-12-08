@@ -43,7 +43,8 @@ fun DashboardScreen(
     onRefresh: () -> Unit,
     onWrite: () -> Unit,
     onHistory: () -> Unit,
-    onThoughtClick: (Thought) -> Unit
+    onThoughtClick: (Thought) -> Unit,
+    onReflection: () -> Unit = {}
 ) {
     val refreshState = rememberPullToRefreshState()
     Scaffold(
@@ -117,6 +118,11 @@ fun DashboardScreen(
                         weeklyActivity = summary.weeklyActivity
                     )
 
+                }
+                item {
+                    androidx.compose.material3.OutlinedButton(onClick=onReflection) {
+                        Text(androidx.compose.ui.res.stringResource(com.asfine.mythought.R.string.reflection_title))
+                    }
                 }
                 item { WeeklyMoodCard(summary.moodSummary) }
                 item {

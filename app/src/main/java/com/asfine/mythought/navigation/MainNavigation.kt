@@ -32,6 +32,15 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.asfine.mythought.data.JournalGraph
+import com.asfine.mythought.data.local.EditorSessions
+import com.asfine.mythought.ui.write.JournalEditorRoute
+import com.asfine.mythought.ui.dashboard.ReflectionScreen
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.ui.res.stringResource
+import com.asfine.mythought.R
+import kotlinx.coroutines.launch
 import com.asfine.mythought.data.DraftStore
 import com.asfine.mythought.viewmodel.DraftViewModel
 import androidx.navigation.compose.*
@@ -57,7 +66,8 @@ fun MainNavigation(
     isDarkModeEnabled: Boolean,
     onDarkModeToggle: (Boolean) -> Unit,
     isFingerprintEnabled: Boolean,
-    onFingerprintToggle: (Boolean) -> Unit
+    onFingerprintToggle: (Boolean) -> Unit,
+    openEditorRequest: Int = 0
 ) {
     val context = LocalContext.current
     val activity = context as? FragmentActivity
@@ -92,9 +102,13 @@ fun MainNavigation(
     val navController = rememberNavController()
     val backStackEntry = navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry.value?.destination?.route
-    val draftVm: DraftViewModel = viewModel(factory = viewModelFactory {
-        initializer { DraftViewModel(DraftStore(context, requireNotNull(authVm.userId))) }
-    })
+    val owner = requireNotNull(authVm.userId)
+    val navigationScope = rememberCoroutineScope()
+    var navigating by remember { mutableStateOf(false) }
+    LaunchedEffect(owner) { JournalGraph.start(owner) }
+    LaunchedEffect(openEditorRequest) {
+        if(openEditorRequest > 0) navController.navigateSingleTop(Screen.Write.route)
+    }
     val vm: ThoughtViewModel = viewModel()
     val dashboardVm: DashboardViewModel = viewModel()
 
@@ -138,11 +152,21 @@ fun MainNavigation(
         }
     ) {
     Scaffold(
+        topBar = { com.asfine.mythought.ui.components.InitialCacheStatus(owner) },
         bottomBar = {
             BottomBar(
                 currentRoute = currentRoute,
                 onNavigate = { route ->
-                    navController.navigateSingleTop(route)
+                    if(!navigating) navigationScope.launch {
+                        navigating=true
+                        val slot = when(currentRoute) {
+                            Screen.Write.route -> "new"
+                            "editor/{id}" -> backStackEntry.value?.arguments?.getString("id")
+                            else -> null
+                        }
+                        if(slot == null || EditorSessions.get(owner,slot).flush()) navController.navigateSingleTop(route)
+                        navigating=false
+                    }
                 }
             )
         }
@@ -150,7 +174,7 @@ fun MainNavigation(
         NavHost(
             navController = navController,
             startDestination = Screen.Dashboard.route,
-            modifier = Modifier.padding(padding)
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding)
         ) {
             composable(
                 route = Screen.Detail.route,
@@ -165,7 +189,7 @@ fun MainNavigation(
                     ?: return@composable
                 val vm: DetailViewModel = viewModel()
                 LaunchedEffect(id) {
-                    vm.load(id)
+                    JournalGraph.store.changes.collect { vm.load(id) }
                 }
                 val thought = vm.thought
                 if (thought == null) {
@@ -186,6 +210,7 @@ fun MainNavigation(
                                 onSaved()
                             }
                         },
+                        onEditRequest = { navController.navigate("editor/$id") },
                         onDelete = {
                             vm.deleteThought(id) {
                                 navController.popBackStack()
@@ -205,10 +230,12 @@ fun MainNavigation(
                         isRefreshing = dashboardVm.isRefreshing,
                         onRefresh = {
                             dashboardVm.loadDashboard()
+                            JournalGraph.schedule(owner)
                         },
                         onWrite = {
                             navController.navigateSingleTop(Screen.Write.route)
                         },
+                        onReflection = { navController.navigate("reflection") },
                         onHistory = {
                             navController.navigateSingleTop(Screen.History.route)
                         },
@@ -221,25 +248,19 @@ fun MainNavigation(
                 }
             }
             composable(Screen.Write.route) {
-                WriteThoughtScreen(
-                    content = draftVm.content,
-                    onContentChange = draftVm::update,
-                    tagsText = draftVm.tagsText,
-                    onTagsChange = draftVm::updateTags,
-                    mood = draftVm.mood,
-                    onMoodChange = draftVm::updateMood,
-                    isDraftLoaded = draftVm.isLoaded,
-                    onRetryDraft = draftVm::load,
-                    isSaving = vm.isSaving,
-                    errorMessage = draftVm.errorMessage ?: vm.errorMessage,
-                    onClearError = vm::clearError,
-                    onSave = { content, tags, mood ->
-                        vm.saveThought(content, tags, mood) {
-                            draftVm.clearSavedContent(content, tags, mood)
-                            navController.navigateSingleTop(Screen.History.route)
-                        }
+                JournalEditorRoute(owner,"new") {
+                    navController.navigate(Screen.History.route) {
+                        popUpTo(Screen.Write.route) { inclusive=true }
+                        launchSingleTop=true
                     }
-                )
+                }
+            }
+            composable("editor/{id}",arguments=listOf(navArgument("id") { type=NavType.StringType })) { entry ->
+                val id = requireNotNull(entry.arguments?.getString("id"))
+                JournalEditorRoute(owner,id) { navController.popBackStack() }
+            }
+            composable("reflection") {
+                ReflectionScreen(owner) { id -> navController.navigate(Screen.Detail.createRoute(id)) }
             }
             composable(Screen.History.route) {
                 HistoryScreen(
@@ -261,6 +282,7 @@ fun MainNavigation(
                     onRefresh = {
                         vm.loadThoughts()
                         vm.loadTags()
+                        JournalGraph.schedule(owner)
                     },
                     onThoughtClick = { thought ->
                         navController.navigate(

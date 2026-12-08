@@ -15,7 +15,8 @@ fun AppNavigation(
     isDarkModeEnabled: Boolean,
     onDarkModeToggle: (Boolean) -> Unit,
     isFingerprintEnabled: Boolean,
-    onFingerprintToggle: (Boolean) -> Unit
+    onFingerprintToggle: (Boolean) -> Unit,
+    openEditorRequest: Int = 0
 ) {
     val authVm: AuthViewModel = viewModel()
     when (authVm.authState) {
@@ -36,6 +37,7 @@ fun AppNavigation(
                 CompositionLocalProvider(LocalViewModelStoreOwner provides authVm.sessionOwner) {
                     MainNavigation(
                         authVm = authVm,
+                        openEditorRequest = openEditorRequest,
                         isDarkModeEnabled = isDarkModeEnabled,
                         onDarkModeToggle = onDarkModeToggle,
                         isFingerprintEnabled = isFingerprintEnabled,

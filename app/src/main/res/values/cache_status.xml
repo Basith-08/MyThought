@@ -1,0 +1,4 @@
+<resources>
+    <string name="initial_cache">Catatan yang belum pernah diunduh belum tersedia di perangkat ini. Hubungkan internet untuk mengambil catatan akun.</string>
+    <string name="retry_sync">Coba sinkronkan</string>
+</resources>

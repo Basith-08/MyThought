@@ -29,7 +29,8 @@ fun ThoughtDetailScreen(
     isDeleting: Boolean,
     errorMessage: String?,
     onUpdate: (String, List<String>, Mood?, () -> Unit) -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onEditRequest: (() -> Unit)? = null
 ) {
     val date = thought.createdAt.toJakartaDateTimeOrNull()
     var isEditing by rememberSaveable(thought.id) { mutableStateOf(false) }
@@ -63,7 +64,8 @@ fun ThoughtDetailScreen(
             )) ?: "Tanggal tidak valid"
         )
     }) { padding ->
-        Column(Modifier.padding(padding).padding(20.dp).verticalScroll(rememberScrollState())) {
+        Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().padding(20.dp).verticalScroll(rememberScrollState())) {
+            com.asfine.mythought.ui.components.SaveStatus(thought, isSaving)
             if (isEditing) {
                 OutlinedTextField(
                     value = content,
@@ -104,7 +106,7 @@ fun ThoughtDetailScreen(
             } else {
                 OutlinedButton(
                     enabled = !isBusy, modifier = Modifier.fillMaxWidth(),
-                    onClick = { content = thought.content; tagsText = thought.tags.joinToString(", "); mood = thought.mood; isEditing = true }
+                    onClick = { if(onEditRequest != null) onEditRequest() else { content = thought.content; tagsText = thought.tags.joinToString(", "); mood = thought.mood; isEditing = true } }
                 ) { Text("Edit") }
             }
             Spacer(Modifier.height(12.dp))

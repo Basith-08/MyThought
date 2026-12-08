@@ -2,6 +2,8 @@ package com.asfine.mythought.ui.auth
 
 import android.content.Context
 import androidx.biometric.BiometricManager
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -76,7 +78,8 @@ fun ProfileScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 16.dp, vertical = 20.dp),
+                .padding(horizontal = 16.dp, vertical = 20.dp)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             androidx.compose.material3.Text(
@@ -160,6 +163,7 @@ fun ProfileScreen(
                 )
             }
 
+            JournalPreferences()
             Spacer(modifier = Modifier.height(8.dp))
 
             if (authError != null) {

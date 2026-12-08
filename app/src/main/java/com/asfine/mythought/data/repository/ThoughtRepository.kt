@@ -2,76 +2,70 @@ package com.asfine.mythought.data.repository
 
 import com.asfine.mythought.core.ThoughtContent
 import com.asfine.mythought.core.ThoughtTags
-import com.asfine.mythought.data.SupabaseProvider
-import com.asfine.mythought.data.model.DashboardSummary
-import com.asfine.mythought.data.model.Thought
-import com.asfine.mythought.data.model.Mood
-import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.postgrest.from
-import io.github.jan.supabase.postgrest.postgrest
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
+import com.asfine.mythought.data.JournalGraph
+import com.asfine.mythought.data.local.*
+import com.asfine.mythought.data.model.*
+import java.time.*
+import java.util.UUID
 
-@Serializable
-private data class NewThought(
-    val content: String,
-    @SerialName("user_id") val userId: String,
-    val tags: List<String>,
-    val mood: Mood?
-)
-
-class ThoughtRepository : ThoughtDataSource {
-    private val client = SupabaseProvider.client
-    override val changes = ThoughtChanges.changes
-
+class ThoughtRepository(
+    val owner: String = JournalGraph.currentOwner(),
+    private val store: JournalStore = JournalGraph.store,
+    private val schedule: () -> Unit = { JournalGraph.schedule(owner) }
+) : ThoughtDataSource {
+    override val changes = store.changes
+    suspend fun allNotes() = store.all(owner).filterNot { it.deleted }.map { it.visible() }
+    override suspend fun getThoughts(offset: Int, pageSize: Int, query: String, tag: String?) =
+        allNotes().filter { it.content.contains(query.trim(),ignoreCase=true) && (tag == null || tag in it.tags) }
+            .sortedWith(compareByDescending<Thought> { it.createdAt }.thenBy { it.id }).drop(offset).take(pageSize)
+    override suspend fun getTags() = allNotes().flatMap { it.tags }.distinct().sorted()
+    override suspend fun getThoughtById(id: String) = allNotes().first { it.id == id }
     override suspend fun saveThought(content: String, tags: List<String>, mood: Mood?) {
+        saveStable(UUID.randomUUID().toString(),content,tags,mood,Instant.now().toString())
+    }
+    suspend fun saveStable(id: String, content: String, tags: List<String>, mood: Mood?, createdAt: String,
+        expected: Thought? = null, protectExpected: Boolean = false): String {
         ThoughtContent.requireValid(content)
         val normalized = ThoughtTags.requireValid(tags)
-        val userId = client.auth.currentSessionOrNull()?.user?.id
-            ?: error("Sesi login tidak ditemukan. Silakan login ulang.")
-        client.from("thoughts").insert(NewThought(content, userId, normalized, mood))
-        ThoughtChanges.notifyChanged()
-    }
-
-    override suspend fun getThoughts(
-        offset: Int, pageSize: Int, query: String, tag: String?
-    ): List<Thought> {
-        require(offset >= 0 && pageSize in 1..100)
-        return client.postgrest.rpc(
-            "search_thoughts",
-            buildJsonObject {
-                put("p_query", query.trim().take(ThoughtTags.MAX_QUERY_LENGTH))
-                put("p_tag", tag?.let { ThoughtTags.normalize(listOf(it)).singleOrNull() })
-                put("p_offset", offset)
-                put("p_limit", pageSize)
+        val actualId = store.transact(owner) { rows ->
+            val index = rows.indexOfFirst { it.note.id == id }
+            val previous = rows.getOrNull(index)
+            val note = Thought(id,content,previous?.note?.createdAt ?: createdAt,normalized,mood)
+            if(protectExpected && previous != null && expected != null &&
+                (previous.deleted || !sameWriting(previous.note,expected)) && !sameWriting(previous.note,note)) {
+                val forkId=UUID.randomUUID().toString()
+                rows += LocalRecord(note.copy(id=forkId),conflictCopy=true)
+                return@transact forkId
             }
-        ).decodeList()
+            if(previous?.note == note) return@transact id
+            check(previous?.deleted != true) { "Deleted editor" }
+            val next = if(previous == null) LocalRecord(note) else previous.copy(note=note,
+                revision=previous.revision+1,operation=UUID.randomUUID().toString(),dirty=true,state="PENDING")
+            if(index < 0) rows += next else rows[index] = next
+            id
+        }
+        // A scheduler failure cannot undo a successful local commit; startup/periodic work drains the outbox.
+        runCatching { schedule() }
+        return actualId
     }
-
-    override suspend fun getTags(): List<String> =
-        client.postgrest.rpc("get_thought_tags").decodeAs<List<String>>()
-
-    override suspend fun getThoughtById(id: String): Thought =
-        client.from("thoughts").select { filter { eq("id", id) } }.decodeSingle()
-
     override suspend fun updateThought(id: String, content: String, tags: List<String>, mood: Mood?) {
-        ThoughtContent.requireValid(content)
-        val normalized = ThoughtTags.requireValid(tags)
-        client.from("thoughts").update({
-            set("content", content)
-            set("tags", normalized)
-            set("mood", mood?.code)
-        }) { filter { eq("id", id) } }
-        ThoughtChanges.notifyChanged()
+        saveStable(id,content,tags,mood,getThoughtById(id).createdAt)
     }
-
     override suspend fun deleteThought(id: String) {
-        client.from("thoughts").delete { filter { eq("id", id) } }
-        ThoughtChanges.notifyChanged()
+        store.transact(owner) { rows ->
+            val i = rows.indexOfFirst { it.note.id == id }
+            check(i >= 0)
+            rows[i] = rows[i].copy(deleted=true,dirty=true,revision=rows[i].revision+1,
+                operation=UUID.randomUUID().toString(),state="PENDING")
+        }
+        runCatching { EditorSessions.deleted(owner,id) }
+        // A scheduler failure cannot undo a successful local commit; startup/periodic work drains the outbox.
+        runCatching { schedule() }
     }
+    // Server timestamp formatting/precision and transient sync labels are not writing conflicts.
+    private fun sameWriting(a: Thought, b: Thought) =
+        a.id == b.id && a.content == b.content && a.tags == b.tags && a.mood == b.mood
 
-    override suspend fun getDashboardSummary(): DashboardSummary =
-        client.postgrest.rpc("get_dashboard_summary").decodeAs<DashboardSummary>()
+    override suspend fun getDashboardSummary() =
+        localDashboard(allNotes(),LocalDate.now(),ZoneId.systemDefault())
 }

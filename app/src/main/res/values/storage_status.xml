@@ -1,0 +1,4 @@
+<resources>
+    <string name="loading_local">Memuat catatan perangkat…</string>
+    <string name="preference_save_failed">Pengaturan belum tersimpan. Coba lagi.</string>
+</resources>

@@ -89,6 +89,7 @@ fun TimelineItem(
                 Spacer(Modifier.height(8.dp))
                 ThoughtTagList(thought.tags)
             }
+            SaveStatus(thought)
             Spacer(modifier = Modifier.height(18.dp))
             HorizontalDivider()
             Spacer(modifier = Modifier.height(18.dp))

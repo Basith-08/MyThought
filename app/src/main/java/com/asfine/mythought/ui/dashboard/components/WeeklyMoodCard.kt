@@ -19,7 +19,7 @@ fun WeeklyMoodCard(summary: MoodSummary) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Mood 7 Hari", style = MaterialTheme.typography.titleMedium)
             Text(
-                "Hari ini dan 6 hari sebelumnya, berdasarkan tanggal catatan (WIB).",
+                androidx.compose.ui.res.stringResource(com.asfine.mythought.R.string.weekly_local_description),
                 style = MaterialTheme.typography.bodySmall
             )
             if (summary.days.isNotEmpty()) {

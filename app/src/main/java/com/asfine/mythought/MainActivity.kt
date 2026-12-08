@@ -1,6 +1,12 @@
 package com.asfine.mythought
 
 import android.os.Bundle
+import android.content.Intent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.SystemBarStyle
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.activity.compose.setContent
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
@@ -17,9 +23,18 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity() {
     private var keepSplash = true
+    private var openEditorRequest by mutableIntStateOf(0)
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if(intent.action == "com.asfine.mythought.OPEN_EDITOR") openEditorRequest++
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        if(android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced=false
+        if(savedInstanceState == null && intent?.action == "com.asfine.mythought.OPEN_EDITOR") openEditorRequest=1
         splashScreen.setKeepOnScreenCondition {
             keepSplash
         }
@@ -37,6 +52,11 @@ class MainActivity : AppCompatActivity() {
             val fingerprintSetting by settingsStore.fingerprintEnabled
                 .collectAsState(initial = null)
 
+            SideEffect {
+                val style=SystemBarStyle.auto(android.graphics.Color.TRANSPARENT,android.graphics.Color.TRANSPARENT) { isDarkModeEnabled }
+                enableEdgeToEdge(statusBarStyle=style,navigationBarStyle=style)
+                if(android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced=false
+            }
             MyThoughtTheme(darkTheme = isDarkModeEnabled) {
                 val isFingerprintEnabled = fingerprintSetting
                 if (isFingerprintEnabled == null) {
@@ -44,6 +64,7 @@ class MainActivity : AppCompatActivity() {
                     return@MyThoughtTheme
                 }
                 AppNavigation(
+                    openEditorRequest = openEditorRequest,
                     isDarkModeEnabled = isDarkModeEnabled,
                     onDarkModeToggle = { enabled ->
                         appScope.launch {

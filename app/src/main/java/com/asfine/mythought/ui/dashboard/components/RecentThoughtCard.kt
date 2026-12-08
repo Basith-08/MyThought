@@ -87,6 +87,8 @@ fun RecentThoughtCard(
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyMedium
             )
+            Spacer(Modifier.height(8.dp))
+            com.asfine.mythought.ui.components.SaveStatus(thought)
         }
     }
 }
