@@ -54,6 +54,8 @@ ke konten. Preferensi global tersedia di Profil dan bertahan setelah aplikasi di
 Pengingat nonaktif secara default. Profil menyediakan waktu lokal serta harian atau hari
 pilihan. Waktu berikutnya bersifat perkiraan. Satu unique WorkManager chain menggantikan jadwal
 sebelumnya; perubahan waktu, zona, reboot, dan pembaruan aplikasi menghitung ulang jadwal.
+Startup proses biasa memulihkan jadwal dengan KEEP, tanpa mengubah generation atau waktu jatuh tempo.
+Ini juga berlaku ketika WorkManager membangunkan proses untuk mengirim pengingat.
 Notifikasi yang tertunda lebih dari dua jam dilewatkan, tanpa notifikasi susulan bertumpuk.
 Menonaktifkan pengingat membatalkan pekerjaan dan notifikasi yang sudah tampil.
 

@@ -50,6 +50,18 @@ object ReminderScheduler {
         enqueue(context,value,false)
         if(!value.enabled) NotificationManagerCompat.from(context).cancel(7401)
     }
+    /** Starting the process (including a worker cold start) must not replace a due occurrence. */
+    suspend fun restore(context: Context) = mutex.withLock {
+        val stored = config(context).first()
+        if(!stored.enabled) return@withLock
+        val value = if(stored.next > 0) stored else stored.copy(
+            next=nextReminder(stored,Instant.now(),ZoneId.systemDefault())?.toEpochMilli() ?: 0)
+        if(value != stored) persist(context,value)
+        val request = OneTimeWorkRequestBuilder<ReminderWorker>()
+            .setInitialDelay((value.next-System.currentTimeMillis()).coerceAtLeast(0),TimeUnit.MILLISECONDS)
+            .setInputData(workDataOf("generation" to value.generation,"target" to value.next)).build()
+        WorkManager.getInstance(context).enqueueUniqueWork(WORK,ExistingWorkPolicy.KEEP,request)
+    }
     suspend fun reconcile(context: Context) = update(context) { it }
     private fun enqueue(context: Context, config: ReminderConfig, append: Boolean) {
         val wm = WorkManager.getInstance(context)
@@ -59,10 +71,9 @@ object ReminderScheduler {
             .setInputData(workDataOf("generation" to config.generation,"target" to config.next)).build()
         wm.enqueueUniqueWork(WORK,if(append) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.REPLACE,request)
     }
-    suspend fun deliver(context: Context, generation: String?, target: Long) = mutex.withLock {
+    suspend fun deliver(context: Context, generation: String?, target: Long, now: Instant = Instant.now()) = mutex.withLock {
         val c = config(context).first()
         if(!c.enabled || generation != c.generation || target != c.next) return@withLock
-        val now = Instant.now()
         val lateness = Duration.between(Instant.ofEpochMilli(target),now)
         // Missed days do not produce catch-up notifications.
         if(c.delivered != target && !lateness.isNegative && lateness <= Duration.ofHours(2) && canNotify(context)) {

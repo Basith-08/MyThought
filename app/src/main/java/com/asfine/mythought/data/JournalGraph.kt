@@ -36,7 +36,7 @@ object JournalGraph {
             catch (_: Exception) { /* Local storage stays available; login/start retries scheduling. */ }
         }
         scope.launch {
-            try { ReminderScheduler.reconcile(this@JournalGraph.context) }
+            try { ReminderScheduler.restore(this@JournalGraph.context) }
             catch(e: CancellationException) { throw e }
             catch (_: Exception) { /* Preferences remain persisted for the next reconciliation. */ }
         }

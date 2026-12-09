@@ -1,96 +1,354 @@
--- Apply after the existing mood migration. No journal rows are discarded.
-begin;
-alter table public.thoughts add column server_version bigint not null default 1;
-alter table public.thoughts add column deleted_at timestamptz;
-create table public.thought_sync_receipts (
-    user_id uuid not null references auth.users(id) on delete cascade,
-    operation_id uuid not null,
-    result jsonb not null,
-    primary key(user_id, operation_id)
+
+-- ============================================================
+-- THOUGHTS SYNC MIGRATION
+-- SUPABASE SAFE RE-RUN VERSION
+-- Existing journal rows and sync receipts are preserved.
+-- ============================================================
+
+BEGIN;
+
+-- ============================================================
+-- 1. THOUGHTS COLUMNS
+-- ============================================================
+
+ALTER TABLE public.thoughts
+ADD COLUMN IF NOT EXISTS server_version bigint NOT NULL DEFAULT 1;
+
+ALTER TABLE public.thoughts
+ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
+
+
+-- ============================================================
+-- 2. SYNC RECEIPTS TABLE
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS public.thought_sync_receipts (
+    user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    operation_id uuid NOT NULL,
+    result jsonb NOT NULL,
+    PRIMARY KEY (user_id, operation_id)
 );
-alter table public.thought_sync_receipts enable row level security;
-revoke all on public.thought_sync_receipts from public, anon, authenticated;
 
-create function public.thought_revision() returns trigger
-language plpgsql set search_path = '' as $$
-begin
-    new.server_version := old.server_version + 1;
-    return new;
-end;
-$$;
-create trigger thought_revision before update on public.thoughts
-for each row execute function public.thought_revision();
+ALTER TABLE public.thought_sync_receipts
+ENABLE ROW LEVEL SECURITY;
 
--- Older clients can still request DELETE, but cannot remove the tombstone.
-create function public.thought_soft_delete() returns trigger
-language plpgsql security definer set search_path = '' as $$
-begin
-    -- Auth account removal must still cascade; regular journal deletes keep tombstones.
-    if not exists(select 1 from auth.users where id = old.user_id) then return old; end if;
-    update public.thoughts set deleted_at = now() where id = old.id;
-    return null;
-end;
-$$;
-create trigger thought_soft_delete before delete on public.thoughts
-for each row execute function public.thought_soft_delete();
+REVOKE ALL ON TABLE public.thought_sync_receipts
+FROM PUBLIC, anon, authenticated;
 
-drop policy thoughts_select_own on public.thoughts;
-create policy thoughts_select_own on public.thoughts for select to authenticated
-using (user_id = (select auth.uid()) and deleted_at is null);
 
-create function public.sync_thought(
-    p_owner uuid, p_operation uuid, p_id uuid, p_base bigint,
-    p_deleted boolean, p_content text, p_tags text[], p_mood text, p_created timestamptz
-) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare r public.thoughts; answer jsonb;
-begin
-    if auth.uid() is null or auth.uid() is distinct from p_owner then
-        raise exception 'Session mismatch' using errcode = '42501';
-    end if;
-    perform pg_advisory_xact_lock(hashtextextended(p_owner::text, 0));
-    select result into answer from public.thought_sync_receipts
-        where user_id = p_owner and operation_id = p_operation;
-    if found then return answer; end if;
-    select * into r from public.thoughts where id = p_id for update;
-    if found and r.user_id <> p_owner then
-        raise exception 'Not authorized' using errcode = '42501';
-    end if;
-    if (r.id is null and p_base <> 0) or (r.id is not null and r.server_version <> p_base) then
-        -- CAS failure: leave remote writing untouched.
-        answer := jsonb_build_object('conflict', true, 'remote', to_jsonb(r));
-    else
-        if r.id is null then
-            insert into public.thoughts(id, user_id, content, tags, mood, created_at, deleted_at)
-            values(p_id, p_owner, p_content, p_tags, p_mood, p_created,
-                case when p_deleted then now() else null end) returning * into r;
-        else
-            -- A tombstone cannot be revived by an outdated client.
-            update public.thoughts set content = p_content, tags = p_tags, mood = p_mood,
-                deleted_at = case when p_deleted or r.deleted_at is not null then coalesce(r.deleted_at, now()) else null end
-            where id = p_id returning * into r;
-        end if;
-        answer := jsonb_build_object('conflict', false, 'remote', to_jsonb(r));
-    end if;
-    insert into public.thought_sync_receipts values(p_owner, p_operation, answer);
-    return answer;
-end;
+-- ============================================================
+-- 3. THOUGHT REVISION FUNCTION
+-- ============================================================
+
+CREATE OR REPLACE FUNCTION public.thought_revision()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+    NEW.server_version := COALESCE(OLD.server_version, 0) + 1;
+    RETURN NEW;
+END;
 $$;
 
-create function public.pull_thoughts(p_owner uuid, p_after uuid default null)
-returns setof public.thoughts language plpgsql stable security definer set search_path = '' as $$
-begin
-    if auth.uid() is null or auth.uid() is distinct from p_owner then
-        raise exception 'Session mismatch' using errcode = '42501';
-    end if;
-    return query select * from public.thoughts where user_id = p_owner
-        and (p_after is null or id > p_after) order by id limit 200;
-end;
+
+-- ============================================================
+-- 4. THOUGHT REVISION TRIGGER
+-- ============================================================
+
+DROP TRIGGER IF EXISTS thought_revision
+ON public.thoughts;
+
+CREATE TRIGGER thought_revision
+BEFORE UPDATE ON public.thoughts
+FOR EACH ROW
+EXECUTE FUNCTION public.thought_revision();
+
+
+-- ============================================================
+-- 5. SOFT DELETE FUNCTION
+-- ============================================================
+
+CREATE OR REPLACE FUNCTION public.thought_soft_delete()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+
+    -- Allow account deletion cascades.
+    IF NOT EXISTS (
+        SELECT 1
+        FROM auth.users
+        WHERE id = OLD.user_id
+    ) THEN
+        RETURN OLD;
+    END IF;
+
+    -- Preserve journal entry as tombstone.
+    UPDATE public.thoughts
+    SET deleted_at = COALESCE(deleted_at, now())
+    WHERE id = OLD.id;
+
+    RETURN NULL;
+
+END;
 $$;
-revoke all on function public.sync_thought(uuid,uuid,uuid,bigint,boolean,text,text[],text,timestamptz) from public, anon;
-revoke all on function public.pull_thoughts(uuid,uuid) from public, anon;
-grant execute on function public.sync_thought(uuid,uuid,uuid,bigint,boolean,text,text[],text,timestamptz) to authenticated;
-grant execute on function public.pull_thoughts(uuid,uuid) to authenticated;
-revoke all on function public.thought_revision() from public, anon;
-revoke all on function public.thought_soft_delete() from public, anon;
-notify pgrst, 'reload schema';
-commit;
+
+
+-- ============================================================
+-- 6. SOFT DELETE TRIGGER
+-- ============================================================
+
+DROP TRIGGER IF EXISTS thought_soft_delete
+ON public.thoughts;
+
+CREATE TRIGGER thought_soft_delete
+BEFORE DELETE ON public.thoughts
+FOR EACH ROW
+EXECUTE FUNCTION public.thought_soft_delete();
+
+
+-- ============================================================
+-- 7. SELECT POLICY
+-- ============================================================
+
+DROP POLICY IF EXISTS thoughts_select_own
+ON public.thoughts;
+
+CREATE POLICY thoughts_select_own
+ON public.thoughts
+FOR SELECT
+TO authenticated
+USING (
+    user_id = (SELECT auth.uid())
+    AND deleted_at IS NULL
+);
+
+
+-- ============================================================
+-- 8. SYNC THOUGHT FUNCTION
+-- ============================================================
+
+CREATE OR REPLACE FUNCTION public.sync_thought(
+    p_owner uuid,
+    p_operation uuid,
+    p_id uuid,
+    p_base bigint,
+    p_deleted boolean,
+    p_content text,
+    p_tags text[],
+    p_mood text,
+    p_created timestamptz
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    r public.thoughts;
+    answer jsonb;
+BEGIN
+
+    -- Verify authenticated owner.
+    IF auth.uid() IS NULL
+       OR auth.uid() IS DISTINCT FROM p_owner THEN
+        RAISE EXCEPTION 'Session mismatch'
+        USING ERRCODE = '42501';
+    END IF;
+
+    -- Serialize operations per user.
+    PERFORM pg_advisory_xact_lock(
+        hashtextextended(p_owner::text, 0)
+    );
+
+    -- Check previous operation receipt.
+    SELECT result
+    INTO answer
+    FROM public.thought_sync_receipts
+    WHERE user_id = p_owner
+      AND operation_id = p_operation;
+
+    IF FOUND THEN
+        RETURN answer;
+    END IF;
+
+    -- Lock journal entry.
+    SELECT *
+    INTO r
+    FROM public.thoughts
+    WHERE id = p_id
+    FOR UPDATE;
+
+    -- Prevent cross-user access.
+    IF FOUND AND r.user_id <> p_owner THEN
+        RAISE EXCEPTION 'Not authorized'
+        USING ERRCODE = '42501';
+    END IF;
+
+    -- Compare server version.
+    IF (
+        r.id IS NULL AND p_base <> 0
+    ) OR (
+        r.id IS NOT NULL AND r.server_version <> p_base
+    ) THEN
+
+        answer := jsonb_build_object(
+            'conflict', true,
+            'remote', to_jsonb(r)
+        );
+
+    ELSE
+
+        IF r.id IS NULL THEN
+
+            -- Insert new thought.
+            INSERT INTO public.thoughts (
+                id,
+                user_id,
+                content,
+                tags,
+                mood,
+                created_at,
+                deleted_at
+            )
+            VALUES (
+                p_id,
+                p_owner,
+                p_content,
+                p_tags,
+                p_mood,
+                p_created,
+                CASE
+                    WHEN p_deleted THEN now()
+                    ELSE NULL
+                END
+            )
+            RETURNING * INTO r;
+
+        ELSE
+
+            -- Update existing thought.
+            -- Never revive an existing tombstone.
+            UPDATE public.thoughts
+            SET
+                content = p_content,
+                tags = p_tags,
+                mood = p_mood,
+                deleted_at = CASE
+                    WHEN p_deleted OR r.deleted_at IS NOT NULL
+                    THEN COALESCE(r.deleted_at, now())
+                    ELSE NULL
+                END
+            WHERE id = p_id
+            RETURNING * INTO r;
+
+        END IF;
+
+        answer := jsonb_build_object(
+            'conflict', false,
+            'remote', to_jsonb(r)
+        );
+
+    END IF;
+
+    -- Save idempotency receipt.
+    INSERT INTO public.thought_sync_receipts (
+        user_id,
+        operation_id,
+        result
+    )
+    VALUES (
+        p_owner,
+        p_operation,
+        answer
+    );
+
+    RETURN answer;
+
+END;
+$$;
+
+
+-- ============================================================
+-- 9. PULL THOUGHTS FUNCTION
+-- ============================================================
+
+CREATE OR REPLACE FUNCTION public.pull_thoughts(
+    p_owner uuid,
+    p_after uuid DEFAULT NULL
+)
+RETURNS SETOF public.thoughts
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+
+    IF auth.uid() IS NULL
+       OR auth.uid() IS DISTINCT FROM p_owner THEN
+        RAISE EXCEPTION 'Session mismatch'
+        USING ERRCODE = '42501';
+    END IF;
+
+    RETURN QUERY
+    SELECT *
+    FROM public.thoughts
+    WHERE user_id = p_owner
+      AND (
+          p_after IS NULL
+          OR id > p_after
+      )
+    ORDER BY id
+    LIMIT 200;
+
+END;
+$$;
+
+
+-- ============================================================
+-- 10. FUNCTION PERMISSIONS
+-- ============================================================
+
+REVOKE ALL ON FUNCTION public.sync_thought(
+    uuid, uuid, uuid, bigint, boolean,
+    text, text[], text, timestamptz
+) FROM PUBLIC, anon;
+
+GRANT EXECUTE ON FUNCTION public.sync_thought(
+    uuid, uuid, uuid, bigint, boolean,
+    text, text[], text, timestamptz
+) TO authenticated;
+
+
+REVOKE ALL ON FUNCTION public.pull_thoughts(
+    uuid, uuid
+) FROM PUBLIC, anon;
+
+GRANT EXECUTE ON FUNCTION public.pull_thoughts(
+    uuid, uuid
+) TO authenticated;
+
+
+REVOKE ALL ON FUNCTION public.thought_revision()
+FROM PUBLIC, anon;
+
+REVOKE ALL ON FUNCTION public.thought_soft_delete()
+FROM PUBLIC, anon;
+
+
+-- ============================================================
+-- 11. RELOAD POSTGREST
+-- ============================================================
+
+NOTIFY pgrst, 'reload schema';
+
+
+-- ============================================================
+-- 12. COMMIT
+-- ============================================================
+
+COMMIT;
