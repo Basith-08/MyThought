@@ -166,6 +166,15 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: bash ./gradlew :app:assembleRelease --no-daemon --console=plain
 
+      - name: Verify reflective WorkManager constructor in optimized APK
+        shell: bash
+        run: |
+          database_code="$(apkanalyzer dex code --class androidx.work.impl.WorkDatabase_Impl app/build/outputs/apk/release/app-release.apk)"
+          if [[ "$database_code" != *' constructor <init>()V'* ]]; then
+            printf '::error::Optimized APK is missing the WorkManager database no-arg constructor.\n'
+            exit 1
+          fi
+
       - name: Verify APK and prepare download
         shell: bash
         run: |

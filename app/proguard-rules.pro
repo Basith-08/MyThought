@@ -24,3 +24,9 @@
 # R8 doesn't see as a reference and would otherwise strip.
 -keep interface io.ktor.client.HttpClientEngineContainer
 -keep class * implements io.ktor.client.HttpClientEngineContainer { *; }
+
+# Room instantiates WorkManager's generated database via getDeclaredConstructor().
+# Retain this exact no-arg constructor in optimized release APKs.
+-keep class androidx.work.impl.WorkDatabase_Impl {
+    public <init>();
+}

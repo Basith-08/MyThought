@@ -83,6 +83,12 @@ Minor dan patch harus 0–999, kode harus positif dan maksimal 2.100.000.000.
 Tag prerelease seperti `v1.0.0-beta` belum didukung.
 Gunakan versi yang meningkat dan jangan pindahkan tag yang sudah dipublikasikan.
 
+CI memeriksa constructor reflektif database WorkManager pada DEX APK yang sudah dioptimalkan.
+Build dan tes debug tidak menggantikan uji startup release: pasang APK release dengan
+`adb install -r`, buka aplikasi, lalu pastikan proses tetap hidup dan tidak ada crash startup.
+Gunakan sertifikat yang sama agar pembaruan mempertahankan catatan lokal; jangan menghapus
+data aplikasi untuk mengatasi crash akibat optimasi.
+
 Aplikasi debug lokal memakai sertifikat berbeda dari release. Untuk beralih pertama kali, hapus
 aplikasi debug jika instalasi ditolak karena sertifikat berbeda; tindakan ini menghapus pengaturan lokal.
 Catatan yang sudah tersimpan di Supabase tetap ada dan dapat diakses setelah login dengan akun yang sama.
