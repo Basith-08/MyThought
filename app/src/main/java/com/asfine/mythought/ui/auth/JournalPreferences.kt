@@ -13,8 +13,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -23,10 +23,12 @@ import com.asfine.mythought.R
 import com.asfine.mythought.core.AppSettingsStore
 import com.asfine.mythought.data.JournalGraph
 import com.asfine.mythought.reminders.*
-import kotlinx.coroutines.launch
+import com.asfine.mythought.ui.components.JournalCard
+import com.asfine.mythought.ui.components.WrappingRow
 import java.time.*
 import java.time.format.*
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 @Composable
 fun JournalPreferences() {
@@ -56,7 +58,7 @@ fun JournalPreferences() {
         onDispose { lifecycle.lifecycle.removeObserver(observer) }
     }
     val promptLabel=stringResource(R.string.opening_prompt)
-    Card {
+    JournalCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.opening_prompt),style=MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.opening_prompt_description))
@@ -65,45 +67,47 @@ fun JournalPreferences() {
                     try { store.setPromptsEnabled(enabled); promptFailed=false }
                     catch (_: Exception) { promptFailed=true }
                 }
-            },modifier=Modifier.semantics { contentDescription=promptLabel })
+            },modifier=Modifier.heightIn(min=48.dp).semantics { contentDescription=promptLabel })
             if(promptFailed) Text(stringResource(R.string.preference_save_failed),color=MaterialTheme.colorScheme.error)
         }
     }
     val reminderLabel=stringResource(R.string.reminder_setting)
     val c = config
-    if(c != null) Card {
-        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+    if(c != null) JournalCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.reminder_setting),style=MaterialTheme.typography.titleMedium)
             Switch(checked=c.enabled,onCheckedChange={ enabled ->
                 update { it.copy(enabled=enabled,permissionAsked=it.permissionAsked || enabled) }
                 if(enabled && Build.VERSION.SDK_INT >= 33 && !canNotify && !c.permissionAsked) {
                     launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
-            },modifier=Modifier.semantics { contentDescription=reminderLabel })
+            },modifier=Modifier.heightIn(min=48.dp).semantics { contentDescription=reminderLabel })
             Text(stringResource(R.string.reminder_approximate),style=MaterialTheme.typography.bodySmall)
-            TextButton(onClick={
+            TextButton(modifier=Modifier.heightIn(min=48.dp),onClick={
                 TimePickerDialog(context,{ _, hour, minute -> update { it.copy(hour=hour,minute=minute) } },
                     c.hour,c.minute,true).show()
             }) { Text(stringResource(R.string.reminder_time,"%02d:%02d".format(c.hour,c.minute))) }
-            FilterChip(selected=c.days.size == 7,onClick={ update { it.copy(days=(1..7).toSet()) } },
+            FilterChip(modifier=Modifier.heightIn(min=48.dp),selected=c.days.size == 7,onClick={ update { it.copy(days=(1..7).toSet()) } },
                 label={ Text(stringResource(R.string.reminder_daily)) })
-            FilterChip(selected=c.days.size != 7,onClick={
+            FilterChip(modifier=Modifier.heightIn(min=48.dp),selected=c.days.size != 7,onClick={
                 if(c.days.size == 7) update { it.copy(days=setOf(LocalDate.now().dayOfWeek.value)) }
             },label={ Text(stringResource(R.string.reminder_custom)) })
             if(c.days.size != 7) {
+                WrappingRow(Modifier.fillMaxWidth()) {
                 DayOfWeek.entries.forEach { day ->
-                    FilterChip(selected=day.value in c.days,onClick={
+                    FilterChip(modifier=Modifier.heightIn(min=48.dp),selected=day.value in c.days,onClick={
                         update { value ->
                             val days = if(day.value in value.days) value.days - day.value else value.days + day.value
                             value.copy(days=days.ifEmpty { value.days })
                         }
                     },label={ Text(day.getDisplayName(TextStyle.FULL,Locale.forLanguageTag("id"))) })
                 }
+                }
             }
             if(!c.enabled) Text(stringResource(R.string.reminder_off))
             else if(!canNotify) {
                 Text(stringResource(R.string.reminder_blocked))
-                TextButton(onClick={
+                TextButton(modifier=Modifier.heightIn(min=48.dp),onClick={
                     context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                         .putExtra(Settings.EXTRA_APP_PACKAGE,context.packageName))
                 }) { Text(stringResource(R.string.notification_settings)) }

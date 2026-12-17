@@ -11,23 +11,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.GetCredentialResponse
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import com.asfine.mythought.core.Config.APP_NAME
 import com.asfine.mythought.core.GoogleConfig
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
-import androidx.credentials.GetCredentialResponse
 import kotlinx.coroutines.launch
 
 @Composable
@@ -43,12 +43,8 @@ fun LoginScreen(
     var isAttempting by remember { mutableStateOf(false) }
 
     Scaffold { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+        com.asfine.mythought.ui.components.CenteredContent(
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding)
         ) {
             Text(
                 text = "🧠",
@@ -73,7 +69,8 @@ fun LoginScreen(
                 Text(
                     text = activeError,
                     color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center
                 )
             }
             Spacer(
@@ -127,10 +124,11 @@ fun LoginScreen(
 
             Button(
                 enabled = !isBusy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 onClick = attemptGoogleSignIn
             ) {
                 if (isBusy) {
-                    CircularProgressIndicator()
+                    CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
                 } else {
                     Text(if (activeError.isNullOrBlank()) "Masuk dengan Google" else "Coba Lagi")
                 }

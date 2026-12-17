@@ -1,6 +1,5 @@
 package com.asfine.mythought.ui.write
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
@@ -12,21 +11,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.asfine.mythought.ui.components.AppTopBar
+import com.asfine.mythought.core.ThoughtTags
 import com.asfine.mythought.core.jakartaNow
+import com.asfine.mythought.data.model.Mood
+import com.asfine.mythought.ui.components.AppTopBar
+import com.asfine.mythought.ui.components.MoodSelector
 import com.asfine.mythought.ui.components.PrimaryButton
 import com.asfine.mythought.ui.components.TagEditor
-import com.asfine.mythought.ui.components.MoodSelector
-import com.asfine.mythought.data.model.Mood
-import com.asfine.mythought.core.ThoughtTags
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
-import java.time.LocalDate
-import java.time.LocalTime
+import com.asfine.mythought.ui.components.contentWidth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -75,8 +71,11 @@ fun WriteThoughtScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 20.dp)
+                .consumeWindowInsets(padding)
+                .imePadding()
+                .contentWidth()
                 .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
 
         ) {
 
@@ -101,20 +100,20 @@ fun WriteThoughtScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(16.dp))
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge,
-                tonalElevation = 2.dp,
-                shadowElevation = 2.dp
+                shape = MaterialTheme.shapes.large,
+                tonalElevation = 1.dp,
+                shadowElevation = 1.dp
             ) {
 
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(260.dp)
-                        .padding(20.dp)
+                        .heightIn(min = 240.dp)
+                        .padding(16.dp)
                 ) {
 
                     if (content.isBlank()) {
@@ -139,10 +138,9 @@ fun WriteThoughtScreen(
 
                         },
 
-                        modifier = Modifier.fillMaxSize().semantics { contentDescription = "Isi catatan" },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 208.dp).semantics { contentDescription = "Isi catatan" },
 
-                        textStyle = TextStyle(
-                            fontSize = 18.sp,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(
                             color = MaterialTheme.colorScheme.onSurface
                         ),
 
@@ -156,7 +154,7 @@ fun WriteThoughtScreen(
 
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
 
             Text(
                 text = "${content.length} / 5000 karakter",

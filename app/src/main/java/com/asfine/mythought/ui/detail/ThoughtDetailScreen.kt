@@ -14,6 +14,7 @@ import com.asfine.mythought.data.model.Mood
 import com.asfine.mythought.ui.components.MoodSelector
 import com.asfine.mythought.ui.components.MoodLabel
 import com.asfine.mythought.ui.components.AppTopBar
+import com.asfine.mythought.ui.components.contentWidth
 import com.asfine.mythought.ui.components.TagEditor
 import com.asfine.mythought.ui.components.ThoughtTagList
 import com.asfine.mythought.core.ThoughtTags
@@ -46,12 +47,12 @@ fun ThoughtDetailScreen(
             title = { Text("Hapus catatan?") },
             text = { Text(errorMessage ?: "Catatan yang dihapus tidak dapat dikembalikan.") },
             confirmButton = {
-                TextButton(enabled = !isBusy, onClick = onDelete) {
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), enabled = !isBusy, onClick = onDelete) {
                     Text(if (isDeleting) "Menghapus..." else "Hapus")
                 }
             },
             dismissButton = {
-                TextButton(enabled = !isBusy, onClick = { confirmDelete = false }) { Text("Batal") }
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), enabled = !isBusy, onClick = { confirmDelete = false }) { Text("Batal") }
             }
         )
     }
@@ -64,8 +65,10 @@ fun ThoughtDetailScreen(
             )) ?: "Tanggal tidak valid"
         )
     }) { padding ->
-        Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().padding(20.dp).verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().contentWidth()
+            .verticalScroll(rememberScrollState()).padding(16.dp)) {
             com.asfine.mythought.ui.components.SaveStatus(thought, isSaving)
+            Spacer(Modifier.height(12.dp))
             if (isEditing) {
                 OutlinedTextField(
                     value = content,
@@ -96,23 +99,24 @@ fun ThoughtDetailScreen(
             if (isEditing) {
                 Button(
                     enabled = !isBusy && content.isNotBlank() && ThoughtTags.error(ThoughtTags.parse(tagsText)) == null,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     onClick = { onUpdate(content, ThoughtTags.parse(tagsText), mood) { isEditing = false } }
                 ) { Text(if (isSaving) "Menyimpan..." else "Simpan") }
+                Spacer(Modifier.height(12.dp))
                 OutlinedButton(
-                    enabled = !isBusy, modifier = Modifier.fillMaxWidth(),
+                    enabled = !isBusy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     onClick = { content = thought.content; tagsText = thought.tags.joinToString(", "); mood = thought.mood; isEditing = false }
                 ) { Text("Batal") }
             } else {
                 OutlinedButton(
-                    enabled = !isBusy, modifier = Modifier.fillMaxWidth(),
+                    enabled = !isBusy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     onClick = { if(onEditRequest != null) onEditRequest() else { content = thought.content; tagsText = thought.tags.joinToString(", "); mood = thought.mood; isEditing = true } }
                 ) { Text("Edit") }
             }
             Spacer(Modifier.height(12.dp))
             Button(
                 enabled = !isBusy,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                 onClick = { confirmDelete = true }
             ) { Text(if (isDeleting) "Menghapus..." else "Hapus") }

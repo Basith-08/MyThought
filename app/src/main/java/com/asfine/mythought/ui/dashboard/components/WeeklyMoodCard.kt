@@ -6,6 +6,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Alignment
+import com.asfine.mythought.ui.components.JournalCard
 import com.asfine.mythought.data.model.Mood
 import com.asfine.mythought.data.model.MoodSummary
 import com.asfine.mythought.data.model.mostFrequentMoods
@@ -15,8 +17,8 @@ import java.util.Locale
 
 @Composable
 fun WeeklyMoodCard(summary: MoodSummary) {
-    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    JournalCard(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Mood 7 Hari", style = MaterialTheme.typography.titleMedium)
             Text(
                 androidx.compose.ui.res.stringResource(com.asfine.mythought.R.string.weekly_local_description),
@@ -46,9 +48,10 @@ fun WeeklyMoodCard(summary: MoodSummary) {
                 }
                 Mood.entries.forEach { mood ->
                     val total = summary.counts.firstOrNull { it.mood == mood }?.total ?: 0
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("${mood.emoji} ${mood.label}", Modifier.weight(1f))
-                        Text("${total} catatan")
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text("${mood.emoji} ${mood.label}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        Text("${total} catatan", style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }

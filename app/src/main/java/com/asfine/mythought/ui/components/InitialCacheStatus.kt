@@ -20,9 +20,9 @@ fun InitialCacheStatus(owner: String) {
     }
     val hydrated by status.collectAsState(initial=false)
     if(!hydrated) Surface(color=MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal=16.dp,vertical=8.dp)) {
+        Column(Modifier.statusBarsPadding().contentWidth().padding(horizontal=16.dp,vertical=8.dp)) {
             Text(stringResource(R.string.initial_cache),style=MaterialTheme.typography.bodySmall)
-            TextButton(onClick={ JournalGraph.schedule(owner) }) { Text(stringResource(R.string.retry_sync)) }
+            TextButton(modifier=Modifier.heightIn(min=48.dp),onClick={ JournalGraph.schedule(owner) }) { Text(stringResource(R.string.retry_sync)) }
         }
     }
 }

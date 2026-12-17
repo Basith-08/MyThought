@@ -68,22 +68,22 @@ fun JournalEditorRoute(owner: String, slot: String, sessionOverride: EditorSessi
         topBar={ AppTopBar(title=stringResource(R.string.editor_title),subtitle="") }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
-            .padding(horizontal=20.dp).verticalScroll(rememberScrollState()),
+            .contentWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement=Arrangement.spacedBy(12.dp)) {
-            TextButton(enabled=!finishing,onClick=leave) { Text(stringResource(R.string.editor_leave)) }
+            TextButton(modifier=Modifier.heightIn(min=48.dp),enabled=!finishing,onClick=leave) { Text(stringResource(R.string.editor_leave)) }
             SaveStatus(note,state.saving,state.failed,loading=!state.loaded)
             if(state.failed) {
-                TextButton(onClick={ if(!state.loaded) session.retryLoad() else scope.launch { session.flush() } }) { Text(stringResource(R.string.retry_local)) }
+                TextButton(modifier=Modifier.heightIn(min=48.dp),onClick={ if(!state.loaded) session.retryLoad() else scope.launch { session.flush() } }) { Text(stringResource(R.string.retry_local)) }
             }
             val buffer = state.buffer
             if(slot == "new" && prompts && buffer.content.isEmpty() && !buffer.promptDismissed && state.loaded) {
-                Card {
-                    Column(Modifier.padding(12.dp)) {
+                JournalCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                         Text(stringArrayResource(R.array.opening_questions)[buffer.promptIndex.coerceIn(0,2)])
-                        TextButton(onClick={ session.change { it.copy(promptDismissed=true) } }) {
+                        TextButton(modifier=Modifier.heightIn(min=48.dp),onClick={ session.change { it.copy(promptDismissed=true) } }) {
                             Text(stringResource(R.string.dismiss_prompt))
                         }
-                        TextButton(onClick={ JournalGraph.scope.launch {
+                        TextButton(modifier=Modifier.heightIn(min=48.dp),onClick={ JournalGraph.scope.launch {
                             try { settings.setPromptsEnabled(false); preferenceFailed=false }
                             catch (_: Exception) { preferenceFailed=true }
                         } }) {
@@ -111,7 +111,7 @@ fun JournalEditorRoute(owner: String, slot: String, sessionOverride: EditorSessi
             MoodSelector(Mood.fromCode(buffer.moodCode),{ mood -> session.change { it.copy(moodCode=mood?.code) } },
                 enabled=state.loaded && !finishing)
             if(validation) Text(stringResource(R.string.editor_validation),color=MaterialTheme.colorScheme.error)
-            Button(enabled=state.loaded && !finishing,modifier=Modifier.fillMaxWidth(),onClick={
+            Button(enabled=state.loaded && !finishing,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),onClick={
                 validation = ThoughtContent.error(buffer.content) != null ||
                     ThoughtTags.error(ThoughtTags.parse(buffer.tagsText)) != null
                 if(!validation) {

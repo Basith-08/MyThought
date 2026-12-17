@@ -3,13 +3,12 @@ package com.asfine.mythought.navigation
 import android.content.Context
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,10 +18,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
@@ -30,34 +30,24 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.NavType
+import androidx.navigation.compose.*
+import androidx.navigation.navArgument
 import com.asfine.mythought.data.JournalGraph
 import com.asfine.mythought.data.local.EditorSessions
-import com.asfine.mythought.ui.write.JournalEditorRoute
-import com.asfine.mythought.ui.dashboard.ReflectionScreen
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.ui.res.stringResource
-import com.asfine.mythought.R
-import kotlinx.coroutines.launch
-import com.asfine.mythought.data.DraftStore
-import com.asfine.mythought.viewmodel.DraftViewModel
-import androidx.navigation.compose.*
-import com.asfine.mythought.ui.components.BottomBar
-import com.asfine.mythought.ui.components.RequestStatus
-import com.asfine.mythought.ui.components.ProtectedContent
-import com.asfine.mythought.ui.history.HistoryScreen
-import com.asfine.mythought.ui.write.WriteThoughtScreen
-import com.asfine.mythought.viewmodel.ThoughtViewModel
-import com.asfine.mythought.ui.dashboard.DashboardScreen
-import androidx.navigation.NavType
-import androidx.navigation.navArgument
 import com.asfine.mythought.ui.auth.ProfileScreen
+import com.asfine.mythought.ui.components.ProtectedContent
+import com.asfine.mythought.ui.components.RequestStatus
+import com.asfine.mythought.ui.dashboard.DashboardScreen
+import com.asfine.mythought.ui.dashboard.ReflectionScreen
 import com.asfine.mythought.ui.detail.ThoughtDetailScreen
+import com.asfine.mythought.ui.history.HistoryScreen
+import com.asfine.mythought.ui.write.JournalEditorRoute
 import com.asfine.mythought.viewmodel.AuthViewModel
 import com.asfine.mythought.viewmodel.DashboardViewModel
 import com.asfine.mythought.viewmodel.DetailViewModel
+import com.asfine.mythought.viewmodel.ThoughtViewModel
+import kotlinx.coroutines.launch
 
 
 @Composable
@@ -151,24 +141,20 @@ fun MainNavigation(
             BiometricLockScreen(error = biometricError, onUnlock = requestBiometricUnlock)
         }
     ) {
-    Scaffold(
+    com.asfine.mythought.ui.components.AdaptiveNavigationScaffold(
+        currentRoute = currentRoute,
         topBar = { com.asfine.mythought.ui.components.InitialCacheStatus(owner) },
-        bottomBar = {
-            BottomBar(
-                currentRoute = currentRoute,
-                onNavigate = { route ->
-                    if(!navigating) navigationScope.launch {
-                        navigating=true
-                        val slot = when(currentRoute) {
-                            Screen.Write.route -> "new"
-                            "editor/{id}" -> backStackEntry.value?.arguments?.getString("id")
-                            else -> null
-                        }
-                        if(slot == null || EditorSessions.get(owner,slot).flush()) navController.navigateSingleTop(route)
-                        navigating=false
-                    }
+        onNavigate = { route ->
+            if(!navigating) navigationScope.launch {
+                navigating=true
+                val slot = when(currentRoute) {
+                    Screen.Write.route -> "new"
+                    "editor/{id}" -> backStackEntry.value?.arguments?.getString("id")
+                    else -> null
                 }
-            )
+                if(slot == null || EditorSessions.get(owner,slot).flush()) navController.navigateSingleTop(route)
+                navigating=false
+            }
         }
     ) { padding ->
         NavHost(
@@ -319,34 +305,33 @@ private fun BiometricLockScreen(
     error: String?,
     onUnlock: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    com.asfine.mythought.ui.components.CenteredContent(
+        modifier = Modifier.safeDrawingPadding()
     ) {
         Text(
             text = "Aplikasi terkunci",
-            style = MaterialTheme.typography.headlineSmall
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center
         )
         androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = "Verifikasi fingerprint untuk melanjutkan.",
-            style = MaterialTheme.typography.bodyMedium
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center
         )
         if (!error.isNullOrBlank()) {
             androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = error,
                 color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center
             )
         }
-        androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(20.dp))
+        androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp))
         Button(
             onClick = onUnlock,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) {
             Text("Buka dengan Fingerprint")
         }

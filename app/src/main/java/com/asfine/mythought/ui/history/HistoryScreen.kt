@@ -64,8 +64,8 @@ fun HistoryScreen(
         }
     }
     val filterTags = (availableTags + listOfNotNull(selectedTag)).distinct().sorted()
-    Scaffold(topBar = {
-        Column {
+    Scaffold(contentWindowInsets = WindowInsets.safeDrawing, topBar = {
+        Column(Modifier.contentWidth()) {
             AppTopBar(title = "Riwayat", subtitle = if (hasFilters) "${thoughts.size} hasil dimuat" else "${thoughts.size} catatan dimuat")
             OutlinedTextField(
                 value = searchQuery,
@@ -91,12 +91,12 @@ fun HistoryScreen(
                     modifier = Modifier.padding(top = 8.dp)
                 ) {
                     item("all_tags") {
-                        FilterChip(selected = selectedTag == null, onClick = { keyboard?.hide(); onTagSelected(null) },
+                        FilterChip(modifier = Modifier.heightIn(min = 48.dp), selected = selectedTag == null, onClick = { keyboard?.hide(); onTagSelected(null) },
                             label = { Text("Semua tag") })
                     }
                     items(filterTags, key = { it }) { tag ->
                         FilterChip(
-                            modifier = Modifier.semantics { contentDescription = "Filter tag $tag" },
+                            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Filter tag $tag" },
                             selected = selectedTag == tag,
                             onClick = { keyboard?.hide(); onTagSelected(if (selectedTag == tag) null else tag) },
                             label = { Text("#$tag") }
@@ -109,13 +109,13 @@ fun HistoryScreen(
                     style = MaterialTheme.typography.bodySmall)
             }
             if (tagsError != null) {
-                TextButton(onClick = onRetryTags) { Text("$tagsError Coba lagi") }
+                TextButton(modifier = Modifier.padding(horizontal = 16.dp).heightIn(min = 48.dp), onClick = onRetryTags) { Text("$tagsError Coba lagi") }
             }
             Spacer(Modifier.height(8.dp))
         }
     }) { padding ->
         PullToRefreshBox(
-            modifier = Modifier.padding(padding).fillMaxSize(),
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize(),
             state = rememberPullToRefreshState(),
             isRefreshing = isRefreshing,
             onRefresh = onRefresh
@@ -124,8 +124,9 @@ fun HistoryScreen(
                 RequestStatus(isRefreshing, errorMessage, onRefresh)
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 24.dp)
+                    modifier = Modifier.contentWidth().fillMaxHeight(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     if (errorMessage != null) {
                         item("error") {
@@ -136,7 +137,7 @@ fun HistoryScreen(
                     if (thoughts.isEmpty()) {
                         item("empty") {
                             Box(
-                                modifier = Modifier.fillParentMaxSize().padding(24.dp),
+                                modifier = Modifier.fillParentMaxSize(),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -171,7 +172,7 @@ fun HistoryScreen(
                         item("load_more") {
                             OutlinedButton(
                                 enabled = !isRefreshing && !isLoadingMore,
-                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                 onClick = onLoadMore
                             ) { Text(if (isLoadingMore) "Memuat..." else "Muat catatan berikutnya") }
                         }

@@ -12,6 +12,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 
 @Composable
 fun ExpandableDateHeader(
@@ -23,16 +26,20 @@ fun ExpandableDateHeader(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .semantics { stateDescription = if (expanded) "Diperluas" else "Diciutkan" }
             .clickable {
                 onClick()
             },
-        tonalElevation = 2.dp
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 1.dp
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
-                    horizontal = 20.dp,
+                    horizontal = 16.dp,
                     vertical = 16.dp
                 ),
             verticalAlignment = Alignment.CenterVertically
@@ -50,7 +57,8 @@ fun ExpandableDateHeader(
                 Text(
                     text = title,
                     fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = "$count catatan",

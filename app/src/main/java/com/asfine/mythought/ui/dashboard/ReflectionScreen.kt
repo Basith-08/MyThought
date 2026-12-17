@@ -1,6 +1,5 @@
 package com.asfine.mythought.ui.dashboard
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,10 +14,10 @@ import com.asfine.mythought.R
 import com.asfine.mythought.data.JournalGraph
 import com.asfine.mythought.data.local.*
 import com.asfine.mythought.ui.components.*
-import kotlinx.coroutines.delay
 import java.time.*
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.delay
 
 @Composable
 fun ReflectionScreen(owner: String, source: com.asfine.mythought.data.repository.ThoughtRepository = JournalGraph.repository(owner), onThought: (String) -> Unit) {
@@ -41,13 +40,13 @@ fun ReflectionScreen(owner: String, source: com.asfine.mythought.data.repository
     val formatter = remember { DateTimeFormatter.ofPattern("d MMM yyyy",Locale.forLanguageTag("id")) }
     Scaffold(topBar={ AppTopBar(stringResource(R.string.reflection_title),"") }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
-            .padding(horizontal=20.dp).verticalScroll(rememberScrollState()),
+            .contentWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement=Arrangement.spacedBy(16.dp)) {
-            TextButton(onClick={ offset-- }) { Text(stringResource(R.string.reflection_previous)) }
-            if(offset != 0) TextButton(onClick={ offset=0 }) { Text(stringResource(R.string.reflection_current)) }
+            TextButton(modifier=Modifier.heightIn(min=48.dp),onClick={ offset-- }) { Text(stringResource(R.string.reflection_previous)) }
+            if(offset != 0) TextButton(modifier=Modifier.heightIn(min=48.dp),onClick={ offset=0 }) { Text(stringResource(R.string.reflection_current)) }
             if(failed) {
                 Text(stringResource(R.string.reflection_error))
-                TextButton(onClick={ retry++ }) { Text(stringResource(R.string.retry_local)) }
+                TextButton(modifier=Modifier.heightIn(min=48.dp),onClick={ retry++ }) { Text(stringResource(R.string.retry_local)) }
             }
             summary?.let { week ->
                 Text(stringResource(R.string.reflection_range,week.start.format(formatter),week.end.format(formatter)),
@@ -62,10 +61,10 @@ fun ReflectionScreen(owner: String, source: com.asfine.mythought.data.repository
                     Text(stringResource(R.string.reflection_unrated,week.total-week.moods.sumOf { it.total }))
                     Text(stringResource(R.string.reflection_selected),style=MaterialTheme.typography.titleSmall)
                     week.selected.forEach { note ->
-                        Card(Modifier.fillMaxWidth().clickable { onThought(note.id) }) {
+                        JournalCard(modifier=Modifier.fillMaxWidth(),onClick={ onThought(note.id) }) {
                             Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                                Text(thoughtDate(note,zone)?.format(formatter).orEmpty())
-                                Text(note.content,maxLines=3,overflow=TextOverflow.Ellipsis)
+                                Text(thoughtDate(note,zone)?.format(formatter).orEmpty(),style=MaterialTheme.typography.labelLarge)
+                                Text(note.content,style=MaterialTheme.typography.bodyLarge,maxLines=3,overflow=TextOverflow.Ellipsis)
                                 note.mood?.let { MoodLabel(it) }
                                 SaveStatus(note)
                             }

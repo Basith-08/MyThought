@@ -9,8 +9,10 @@ data class WeekReflection(
     val writingDays: Int, val moods: List<MoodCount>, val selected: List<Thought>
 )
 
+// Supabase returns numeric offsets (+00:00). Instant.parse on older Android
+// rejects those, silently dropping synced notes from every date-based summary.
 fun thoughtDate(note: Thought, zone: ZoneId): LocalDate? =
-    runCatching { Instant.parse(note.createdAt).atZone(zone).toLocalDate() }.getOrNull()
+    runCatching { OffsetDateTime.parse(note.createdAt).atZoneSameInstant(zone).toLocalDate() }.getOrNull()
 
 fun weekReflection(notes: List<Thought>, date: LocalDate, zone: ZoneId): WeekReflection {
     val start = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))

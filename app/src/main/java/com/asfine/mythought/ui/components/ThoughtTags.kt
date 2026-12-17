@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import com.asfine.mythought.core.ThoughtTags
 
 @Composable
@@ -30,7 +31,7 @@ fun ThoughtTagList(tags: List<String>) {
     if (tags.isEmpty()) return
     Row(
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         tags.forEach { tag ->
             Surface(
@@ -38,7 +39,8 @@ fun ThoughtTagList(tags: List<String>) {
                 color = MaterialTheme.colorScheme.secondaryContainer
             ) {
                 Text("#$tag", modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    style = MaterialTheme.typography.labelMedium)
+                    style = MaterialTheme.typography.labelMedium, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis)
             }
         }
     }
